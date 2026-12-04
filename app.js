@@ -1,0 +1,297 @@
+"use strict";
+/* 11SMD Analytics — Global · iPhone PWA. Reads mobile_data.json (exported by app\publish_mobile.py). */
+const P = {
+  youtube: { name: "YouTube", cls: "yt", color: "#E8452C", reach: "Views" },
+  instagram: { name: "Instagram", cls: "ig", color: "#F5A524", reach: "Reach" },
+  pinterest: { name: "Pinterest", cls: "pin", color: "#18A999", reach: "Impressions" },
+  linkedin: { name: "LinkedIn", cls: "li", color: "#3B4FC4", reach: "Impressions" },
+};
+const LABELS = { followers: "Followers", views: "Views", reach: "Reach", impressions: "Impressions", watch_hours: "Watch time (h)",
+  likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks",
+  engagements: "Engagements", engagement_rate: "Engagement rate", subs_gained: "Subs gained" };
+const WIN = { "7d": "7 days", "28d": "28 days", lifetime: "Lifetime" };
+const $ = (s, el = document) => el.querySelector(s);
+const view = $("#view");
+let D = null, charts = [];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (v, d = 0) => v == null ? "–" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1) + "K"
+  : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d });
+const pct = v => v == null ? "–" : v.toFixed(1) + "%";
+const trim = (s, n) => (s || "").length > n ? s.slice(0, n - 1) + "…" : (s || "");
+const cleanTitle = s => (s || "Untitled").replace(/#\S+/g, "").trim();
+const ago = iso => {
+  if (!iso) return "never";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+};
+function badge(delta) {
+  if (delta == null) return `<span class="badge flat">New</span>`;
+  const p = delta * 100, cls = p > 0.05 ? "up" : p < -0.05 ? "down" : "flat";
+  return `<span class="badge ${cls}">${p > 0 ? "+" : ""}${p.toFixed(1)}% wk</span>`;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 3200);
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* ---------- charts ---------- */
+function chart(el, option) {
+  if (!el) return;
+  if (!window.echarts) { el.innerHTML = `<p class="note">Charts load once you are online.</p>`; return; }
+  const c = echarts.init(el, null, { renderer: "svg" });
+  c.setOption({ textStyle: { fontFamily: "Figtree, -apple-system, sans-serif", color: css("--muted") }, animationDuration: 650, ...option });
+  charts.push(c);
+  return c;
+}
+window.addEventListener("resize", () => charts.forEach(c => c.resize()));
+const axis = () => ({ axisLine: { lineStyle: { color: css("--line") } }, axisLabel: { color: css("--muted"), fontSize: 11 },
+  splitLine: { lineStyle: { color: css("--line"), type: "dashed" } }, axisTick: { show: false } });
+const tip = (trigger = "axis") => ({ trigger, confine: true, backgroundColor: css("--raised"), borderColor: css("--line"), textStyle: { color: css("--ink") } });
+
+/* swipeable chart cards with page dots */
+const carousel = (id, slides) => `<div class="carousel" id="${id}">${slides.map(s => `<section class="slide" aria-label="${esc(s.title)}">
+  <h3>${esc(s.title)}</h3><p>${esc(s.sub || "")}</p>${s.html || `<div class="chart" id="${s.id}"></div>`}</section>`).join("")}</div>
+  <div class="dots" id="${id}-dots" aria-hidden="true">${slides.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`;
+function wireCarousel(id) {
+  const c = $("#" + id), dots = [...document.querySelectorAll(`#${id}-dots i`)];
+  if (!c) return;
+  c.addEventListener("scroll", () => {
+    const i = Math.round(c.scrollLeft / (c.firstElementChild.offsetWidth + 12));
+    dots.forEach((d, k) => d.classList.toggle("on", k === i));
+  }, { passive: true });
+}
+
+/* ---------- views ---------- */
+function overview() {
+  const o = D.overview, k = o.kpis, bp = o.by_platform, ins = D.insights;
+  const order = Object.keys(P);
+  view.innerHTML = `
+    <h1>Overview</h1>
+    <p class="sub">Slash Tips on YouTube, Instagram and Pinterest, plus the Ropdi Designs &amp; Productions Page.</p>
+    <div class="hero">
+      <div><div class="label">Total reach and views</div><div class="big">${fmt(k.reach.value)}</div>${badge(k.reach.delta)}</div>
+      <div class="ring" id="ring" role="img" aria-label="Reach by platform"></div>
+    </div>
+    <div class="kpis">
+      ${kpi("Followers", fmt(k.followers.value), k.followers.delta)}
+      ${kpi("Outbound clicks", fmt(k.clicks.value), k.clicks.delta)}
+      ${kpi("Engagement rate", pct(k.engagement_rate.value), k.engagement_rate.delta)}
+      ${kpi("Platforms reporting", `${k.reach.platforms}/4`, null, true)}
+    </div>
+    <h2>Platforms</h2>
+    <div class="plist">${order.map(p => { const d = bp[p];
+      return `<a class="pcard" href="#/${p}" style="--c:${P[p].color}"><div><h3>${P[p].name}</h3><span class="handle">${esc(d.handle)}</span></div>
+        <div class="nums"><b>${fmt(d.followers.value)}</b><span>followers · ${fmt(d.reach.value)} ${P[p].reach.toLowerCase()}</span></div></a>`; }).join("")}</div>
+    <h2>Trends</h2>
+    ${carousel("ovc", [
+      { id: "trend", title: "Follower growth", sub: "One point per sync day." },
+      { id: "share", title: "Reach by platform", sub: "Latest synced window." },
+      { id: "topics", title: "Winning topics", sub: "Average views a day per post." },
+      { id: "lang", title: "English vs Spanish", sub: "Views on YouTube, Instagram, Pinterest." },
+    ])}
+    <h2>What to post next</h2>
+    ${ins.recommendations.length ? `<ul class="recs">${ins.recommendations.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`
+      : `<div class="empty">${esc(ins.notes[0] || "Sync on the laptop to see recommendations.")}</div>`}`;
+  wireCarousel("ovc");
+  const max = Math.max(1, ...order.map(p => bp[p].reach.value || 0));
+  chart($("#ring"), {
+    polar: { radius: ["28%", "96%"] }, angleAxis: { max: max * 1.08, startAngle: 90, show: false },
+    radiusAxis: { type: "category", data: order.map(p => P[p].name), show: false },
+    series: [{ type: "bar", coordinateSystem: "polar", roundCap: true, barWidth: "64%", showBackground: true,
+      backgroundStyle: { color: css("--sunk") }, silent: true,
+      data: order.map(p => ({ value: bp[p].reach.value || 0, itemStyle: { color: P[p].color } })) }],
+    animationDuration: 1200, animationEasing: "cubicOut",
+  });
+  const dates = [...new Set(Object.values(o.trend).flatMap(t => t.followers.map(x => x[0])))].sort();
+  chart($("#trend"), {
+    grid: { left: 40, right: 10, top: 34, bottom: 24 }, tooltip: tip(),
+    legend: { top: 0, icon: "circle", itemWidth: 8, textStyle: { color: css("--muted"), fontSize: 11 } },
+    xAxis: { type: "category", data: dates.map(d => d.slice(5)), ...axis(), splitLine: { show: false } },
+    yAxis: { type: "value", ...axis() },
+    series: order.map(p => { const m = Object.fromEntries(o.trend[p].followers);
+      return { name: P[p].name, type: "line", smooth: true, symbolSize: 7, connectNulls: true, lineStyle: { width: 3 }, color: P[p].color, data: dates.map(d => m[d] ?? null) }; }),
+  });
+  chart($("#share"), {
+    tooltip: { ...tip("item"), formatter: x => `${x.name}: ${fmt(x.value)}` },
+    series: [{ type: "pie", radius: ["46%", "74%"], padAngle: 3, itemStyle: { borderRadius: 8 },
+      label: { color: css("--ink"), fontSize: 11, formatter: x => `${x.name}\n${fmt(x.value)}` },
+      data: order.filter(p => bp[p].reach.value).map(p => ({ name: P[p].name, value: bp[p].reach.value, itemStyle: { color: P[p].color } })) }],
+  });
+  const t = [...ins.topics].slice(0, 7).reverse();
+  chart($("#topics"), {
+    grid: { left: 6, right: 54, top: 6, bottom: 6, containLabel: true }, tooltip: tip("item"),
+    xAxis: { type: "value", show: false }, yAxis: { type: "category", data: t.map(x => trim(x.topic, 16)), ...axis(), axisLine: { show: false } },
+    series: [{ type: "bar", barWidth: "58%", itemStyle: { borderRadius: [0, 6, 6, 0], color: css("--pin") }, data: t.map(x => Math.round(x.avg_per_day)),
+      label: { show: true, position: "right", color: css("--ink"), fontSize: 11, formatter: v => fmt(v.value) + "/d" } }],
+  });
+  const L = ins.language || {};
+  chart($("#lang"), {
+    tooltip: tip("item"),
+    series: [{ type: "pie", radius: ["46%", "74%"], padAngle: 3, itemStyle: { borderRadius: 8 },
+      label: { color: css("--ink"), fontSize: 11, formatter: x => `${x.name}\n${fmt(x.value)}` },
+      data: [{ name: "English", value: L.EN?.views || 0, itemStyle: { color: css("--li") } }, { name: "Spanish", value: L.ES?.views || 0, itemStyle: { color: css("--ig") } }] }],
+  });
+}
+const kpi = (label, val, delta, noBadge) => `<div class="kpi"><span class="label">${label}</span>${noBadge ? "" : badge(delta)}<span class="val">${val}</span></div>`;
+
+function platformView(p) {
+  const d = D.platforms[p];
+  document.documentElement.style.setProperty("--accent", P[p].color);
+  const wins = Object.keys(d.metrics);
+  const cur = wins.includes(platformView.win) ? platformView.win : (wins.includes("28d") ? "28d" : wins[0]);
+  const head = `<h1>${P[p].name}</h1><p class="sub">${esc(d.handle)}</p>`;
+  if (!wins.length && !d.posts.length) {
+    view.innerHTML = `${head}<div class="empty"><h3>No ${P[p].name} numbers yet</h3>Run <b>/analytics</b> in Claude on the laptop; the next sync publishes here.</div>`;
+    return;
+  }
+  const shown = platformView.n || 10;
+  const splitName = d.split.by === "category" ? "AI tips vs books" : "English vs Spanish";
+  view.innerHTML = `${head}
+    ${wins.length ? `<div class="seg" role="group" aria-label="Time window">${wins.map(w => `<button data-w="${w}" aria-pressed="${w === cur}">${WIN[w] || w}</button>`).join("")}</div>
+    <div class="tiles">${Object.entries(d.metrics[cur]).map(([k, m]) => `<div class="tile"><span class="label">${LABELS[k] || k}</span>
+      <span class="val">${k === "engagement_rate" ? pct(m.value) : fmt(m.value, 1)}</span>${badge(m.delta)}</div>`).join("")}</div>` : ""}
+    ${d.posts.length ? `<h2>Charts</h2>${carousel("pc", [
+      { id: "bars", title: "Top posts", sub: `${P[p].reach} per post.` },
+      { id: "split", title: splitName, sub: `${P[p].reach} per post, by group.` },
+    ])}` : ""}
+    <h2>Posts</h2>
+    <div class="posts">${d.posts.slice(0, shown).map(postCard).join("") || `<div class="empty">No posts tracked yet.</div>`}</div>
+    ${d.posts.length > shown ? `<button class="more" id="more">Show ${Math.min(10, d.posts.length - shown)} more</button>` : ""}`;
+  view.querySelectorAll(".seg button").forEach(b => b.onclick = () => { platformView.win = b.dataset.w; render(true); });
+  const m = $("#more"); if (m) m.onclick = () => { platformView.n = shown + 10; render(true); };
+  if (!d.posts.length) return;
+  wireCarousel("pc");
+  const top = d.posts.slice(0, 7).reverse();
+  chart($("#bars"), {
+    grid: { left: 6, right: 46, top: 6, bottom: 6, containLabel: true }, tooltip: { ...tip("item"), formatter: x => `${esc(cleanTitle(top[x.dataIndex].title))}<br><b>${fmt(x.value)}</b>` },
+    xAxis: { type: "value", show: false }, yAxis: { type: "category", data: top.map(x => trim(cleanTitle(x.title), 18)), ...axis(), axisLine: { show: false } },
+    series: [{ type: "bar", barWidth: "58%", color: P[p].color, itemStyle: { borderRadius: [0, 6, 6, 0] }, data: top.map(x => x.primary),
+      label: { show: true, position: "right", color: css("--ink"), fontSize: 11, formatter: v => fmt(v.value) } }],
+  });
+  const g = Object.entries(d.split.groups);
+  chart($("#split"), {
+    grid: { left: 44, right: 10, top: 20, bottom: 26 }, tooltip: tip(),
+    xAxis: { type: "category", data: g.map(x => x[0] === "books" ? "Books" : x[0] === "tips" ? "AI tips" : x[0]), ...axis(), splitLine: { show: false } },
+    yAxis: { type: "value", ...axis() },
+    series: [{ type: "bar", barWidth: "42%", itemStyle: { borderRadius: [8, 8, 0, 0] }, color: P[p].color,
+      data: g.map(x => Math.round(x[1].views / Math.max(1, x[1].posts))),
+      label: { show: true, position: "top", color: css("--ink"), formatter: v => fmt(v.value) } }],
+  });
+}
+function postCard(r) {
+  const when = r.published_at ? new Date(r.published_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const title = esc(trim(cleanTitle(r.title), 90));
+  return `<article class="post">${r.url ? `<a class="t" href="${esc(r.url)}" target="_blank" rel="noopener">${title}</a>` : `<span class="t">${title}</span>`}
+    <div class="meta">${when}${r.lang ? `<span class="tag">${r.lang}</span>` : ""}${r.category ? `<span class="tag">${r.category === "books" ? "Book" : "AI tip"}</span>` : ""}${r.topic ? `<span class="tag">${esc(r.topic)}</span>` : ""}</div>
+    <dl><div><dt>Views</dt><dd>${fmt(r.primary)}</dd></div><div><dt>Per day</dt><dd>${r.per_day != null ? fmt(r.per_day) : "–"}</dd></div>
+      <div><dt>Likes</dt><dd>${fmt(r.likes)}</dd></div><div><dt>Comments</dt><dd>${fmt(r.comments)}</dd></div></dl></article>`;
+}
+
+/* ---------- shell ---------- */
+const ROUTES = { overview, youtube: () => platformView("youtube"), instagram: () => platformView("instagram"),
+  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin") };
+function render(keepScroll) {
+  if (!D) return;
+  const key = location.hash.slice(2).split("?")[0] || "overview";
+  const fn = ROUTES[key] || ROUTES.overview;
+  if (!keepScroll && render.last !== key) { platformView.n = 0; window.scrollTo(0, 0); }
+  render.last = key;
+  charts.forEach(c => c.dispose()); charts = [];
+  document.documentElement.style.removeProperty("--accent");
+  document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === (ROUTES[key] ? key : "overview") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
+  $("#synced").textContent = `Global · synced ${ago(D.generated_at)}`;
+}
+async function load() {
+  try {
+    const r = await fetch("mobile_data.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.statusText);
+    D = await r.json();
+  } catch (e) {
+    if (!D) { view.innerHTML = `<div class="empty"><h3>No data yet</h3>Press Sync all platforms on the laptop to publish numbers here. (${esc(e.message)})</div>`; return; }
+  }
+  render(true);
+}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t; localStorage.setItem("theme", t);
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#1C1930" : "#F3F4F8";
+}
+$("#themeBtn").onclick = () => { setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); render(true); };
+setTheme(localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+window.addEventListener("hashchange", () => render());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D) load(); });
+
+/* ---------- PIN lock (local only; a privacy screen, not encryption) ---------- */
+const PIN_KEY = "smd_pin", LOCK_AFTER = 60_000;
+async function hash(pin) {
+  let salt = localStorage.getItem("smd_salt");
+  if (!salt) { salt = crypto.getRandomValues(new Uint32Array(4)).join("-"); localStorage.setItem("smd_salt", salt); }
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const Lock = {
+  mode: null, buf: "", first: "", resolve: null,
+  open(mode) {  // "unlock" | "set" | "confirm"
+    this.mode = mode; this.buf = "";
+    $("#lockTitle").textContent = mode === "unlock" ? "Enter PIN" : mode === "set" ? "Choose a 4-digit PIN" : "Confirm PIN";
+    $("#lockHint").textContent = mode === "unlock" ? "11SMD Analytics — Global" : "Stored only on this iPhone";
+    $('[data-k="cancel"]').style.visibility = mode === "unlock" ? "hidden" : "visible";
+    this.dots(); $("#lock").hidden = false;
+  },
+  dots() { document.querySelectorAll(".pin-dots i").forEach((d, i) => d.classList.toggle("on", i < this.buf.length)); },
+  fail(msg) {
+    const p = $(".pin-dots"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake");
+    $("#lockHint").textContent = msg; this.buf = ""; setTimeout(() => this.dots(), 350);
+    if (navigator.vibrate) navigator.vibrate(120);
+  },
+  async key(k) {
+    if (k === "cancel") { $("#lock").hidden = true; return; }
+    if (k === "del") { this.buf = this.buf.slice(0, -1); return this.dots(); }
+    if (this.buf.length >= 4) return;
+    this.buf += k; this.dots();
+    if (this.buf.length < 4) return;
+    const pin = this.buf;
+    if (this.mode === "unlock") {
+      if (await hash(pin) === localStorage.getItem(PIN_KEY)) { sessionStorage.setItem("smd_unlocked", Date.now()); $("#lock").hidden = true; }
+      else this.fail("Wrong PIN, try again");
+    } else if (this.mode === "set") { this.first = pin; setTimeout(() => this.open("confirm"), 150); }
+    else if (this.mode === "confirm") {
+      if (pin !== this.first) { this.fail("PINs did not match"); setTimeout(() => this.open("set"), 600); return; }
+      localStorage.setItem(PIN_KEY, await hash(pin)); sessionStorage.setItem("smd_unlocked", Date.now());
+      $("#lock").hidden = true; updateLockBtn(); toast("PIN lock is on");
+    }
+  },
+};
+document.querySelectorAll(".keypad button").forEach(b => b.onclick = () => Lock.key(b.dataset.k || b.textContent));
+document.addEventListener("keydown", e => { if ($("#lock").hidden) return;
+  if (/^\d$/.test(e.key)) Lock.key(e.key); else if (e.key === "Backspace") Lock.key("del"); });
+function updateLockBtn() { $("#lockBtn").setAttribute("aria-pressed", String(!!localStorage.getItem(PIN_KEY))); }
+$("#lockBtn").onclick = () => {
+  const on = !!localStorage.getItem(PIN_KEY), s = $("#sheet");
+  s.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="shT"><h2 id="shT">PIN lock</h2>
+    <p class="sub">${on ? "The app asks for your PIN when it opens and after a minute in the background." : "Add a 4-digit PIN so the app opens behind a lock screen on this iPhone."}
+    The PIN never leaves this device.</p>
+    <div class="btns">${on ? `<button class="primary" data-a="change">Change PIN</button><button data-a="off">Turn PIN off</button>`
+      : `<button class="primary" data-a="set">Set a PIN</button>`}<button data-a="close">Close</button></div></div>`;
+  s.hidden = false;
+  s.onclick = e => {
+    const a = e.target.dataset.a; if (!a && e.target !== s) return;
+    s.hidden = true;
+    if (a === "set" || a === "change") Lock.open("set");
+    if (a === "off") { localStorage.removeItem(PIN_KEY); updateLockBtn(); toast("PIN lock is off"); }
+  };
+};
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  else if (localStorage.getItem(PIN_KEY) && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER) Lock.open("unlock");
+});
+updateLockBtn();
+if (localStorage.getItem(PIN_KEY) && !sessionStorage.getItem("smd_unlocked")) Lock.open("unlock");
+
+/* ---------- boot ---------- */
+window.addEventListener("load", () => render(true));  // re-render once ECharts (deferred) is in
+load();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
