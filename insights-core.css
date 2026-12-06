@@ -1,0 +1,49 @@
+/* Insights · Live Pulse — shared styles (desktop + PWA). Uses each app's own tokens. */
+.badge { display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.badge.up { color: var(--up); background: color-mix(in srgb, var(--up) 16%, transparent); }
+.badge.down { color: var(--down); background: color-mix(in srgb, var(--down) 16%, transparent); }
+.badge.flat, .badge.none { color: var(--muted); background: var(--sunk); font-weight: 600; }
+.wtag { margin-left: 6px; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: var(--sunk); color: var(--faint); white-space: nowrap; }
+.tiles.attn { margin-bottom: 4px; }
+.tile .label .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+.aud { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.acard { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
+.acard h3 { margin: 0 0 10px; font: 650 15px/1.2 var(--display); }
+.brow { display: grid; grid-template-columns: minmax(84px, 38%) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; font-size: 13.5px; }
+.brow .bl { overflow-wrap: anywhere; line-height: 1.2; }
+.brow .bl small { display: block; color: var(--faint); font-size: 11.5px; }
+.brow .bt { height: 8px; border-radius: 6px; background: var(--sunk); overflow: hidden; }
+.brow .bt i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #00F5D4, #10B981); }
+.brow b { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.goal { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.goal .gh { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.goal .gh span { color: var(--muted); } .goal .gh b { font-variant-numeric: tabular-nums; }
+.gbar { height: 9px; border-radius: 6px; background: var(--sunk); margin: 9px 0 4px; overflow: hidden; }
+.gbar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #00F5D4, #10B981); }
+.goal small { color: var(--faint); font-size: 12px; }
+/* settings modal */
+.smd-modal { position: fixed; inset: 0; z-index: 200; background: rgb(0 0 0 / .5); display: flex; align-items: flex-end; justify-content: center; }
+.smd-card { width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto; background: var(--raised); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 22px 22px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom, 0px) + 22px); }
+.smd-head { display: flex; justify-content: space-between; align-items: center; }
+.smd-head h2 { margin: 0; font: 700 22px/1.2 var(--display); }
+.smd-x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); }
+.smd-card h3 { margin: 18px 0 8px; font: 650 15px/1.2 var(--display); color: var(--muted); }
+.smd-card .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sunk); border-radius: 999px; padding: 4px; border: 1px solid var(--line); margin: 0; }
+.smd-card .seg button { border: 0; background: transparent; padding: 9px 6px; border-radius: 999px; color: var(--muted); font-weight: 600; min-height: 40px; }
+.smd-card .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .22); }
+.gform { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gform label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.gform input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); width: 100%; min-width: 0; }
+.sw { display: flex; gap: 12px; align-items: center; padding: 6px 0; }
+.sw input { width: 22px; height: 22px; accent-color: #10B981; flex: none; }
+.sw small { display: block; color: var(--faint); }
+.smd-btns { display: grid; gap: 10px; margin-top: 8px; }
+.smd-btns button { border: 1px solid var(--line); background: var(--sunk); color: var(--ink); border-radius: 14px; padding: 13px; font-weight: 600; min-height: 46px; }
+.smd-btns button.primary { background: var(--ink); color: var(--canvas); border-color: var(--ink); border-radius: 14px; }
+.smd-btns.two { grid-template-columns: 1fr 1fr; margin-top: 0; }
+@media (min-width: 700px) { .smd-modal { align-items: center; } .smd-card { border-radius: 22px; } }
+/* screenshot privacy mode */
+body.mask .val, body.mask .big, body.mask .nums b, body.mask .post dd, body.mask td.n, body.mask .brow b, body.mask .goal .gh b,
+body.mask .swirl-center b { filter: blur(9px); user-select: none; }

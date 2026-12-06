@@ -1,5 +1,5 @@
 "use strict";
-/* 11SMD Analytics — Global · iPhone PWA. Reads mobile_data.json (exported by app\publish_mobile.py). */
+/* Insights · Live Pulse (11SMD) · iPhone PWA. Reads mobile_data.json (exported by app\publish_mobile.py). */
 const P = {
   youtube: { name: "YouTube", cls: "yt", color: "#E8452C", reach: "Views" },
   instagram: { name: "Instagram", cls: "ig", color: "#F5A524", reach: "Reach" },
@@ -9,7 +9,7 @@ const P = {
 const LABELS = { followers: "Followers", views: "Views", reach: "Reach", impressions: "Impressions", watch_hours: "Watch time (h)",
   likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks",
   engagements: "Engagements", engagement_rate: "Engagement rate", subs_gained: "Subs gained" };
-const WIN = { "7d": "7 days", "28d": "28 days", lifetime: "Lifetime" };
+const WIN = { "7d": "7 days", "28d": "28 days", "90d": "90 days", lifetime: "Lifetime" };
 const $ = (s, el = document) => el.querySelector(s);
 const view = $("#view");
 let D = null, charts = [];
@@ -25,11 +25,6 @@ const ago = iso => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
 };
-function badge(delta) {
-  if (delta == null) return `<span class="badge flat">New</span>`;
-  const p = delta * 100, cls = p > 0.05 ? "up" : p < -0.05 ? "down" : "flat";
-  return `<span class="badge ${cls}">${p > 0 ? "+" : ""}${p.toFixed(1)}% wk</span>`;
-}
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 3200);
@@ -65,21 +60,23 @@ function wireCarousel(id) {
 
 /* ---------- views ---------- */
 function overview() {
-  const o = D.overview, k = o.kpis, bp = o.by_platform, ins = D.insights;
+  const S = SMD.S(), o = (D.overview_by_win && D.overview_by_win[S.win]) || D.overview, k = o.kpis, bp = o.by_platform, ins = D.insights;
   const order = Object.keys(P);
   view.innerHTML = `
     <h1>Overview</h1>
-    <p class="sub">Slash Tips on YouTube, Instagram and Pinterest, plus the Ropdi Designs &amp; Productions Page.</p>
+    <p class="sub">${SMD.WINL[S.win]} · synced ${ago(D.generated_at)}</p>
     <div class="hero">
-      <div><div class="label">Total reach and views</div><div class="big">${fmt(k.reach.value)}</div>${badge(k.reach.delta)}</div>
+      <div><div class="label">Total reach and views</div><div class="big">${fmt(k.reach.value)}</div>${SMD.badge(k.reach)}</div>
       <div class="ring" id="ring" role="img" aria-label="Reach by platform"></div>
     </div>
     <div class="kpis">
-      ${kpi("Followers", fmt(k.followers.value), k.followers.delta)}
-      ${kpi("Outbound clicks", fmt(k.clicks.value), k.clicks.delta)}
-      ${kpi("Engagement rate", pct(k.engagement_rate.value), k.engagement_rate.delta)}
+      ${kpi("Followers", fmt(k.followers.value), k.followers)}
+      ${kpi("Outbound clicks", fmt(k.clicks.value), k.clicks)}
+      ${kpi("Engagement rate", pct(k.engagement_rate.value), k.engagement_rate)}
       ${kpi("Platforms reporting", `${k.reach.platforms}/4`, null, true)}
     </div>
+    <h2>Attention &amp; Engagement</h2>${SMD.overviewAttention(o.attention, S.win, P)}
+    <h2>Growth goals</h2>${SMD.goals(o.attention)}
     <h2>Platforms</h2>
     <div class="plist">${order.map(p => { const d = bp[p];
       return `<a class="pcard" href="#/${p}" style="--c:${P[p].color}"><div><h3>${P[p].name}</h3><span class="handle">${esc(d.handle)}</span></div>
@@ -134,13 +131,14 @@ function overview() {
       data: [{ name: "English", value: L.EN?.views || 0, itemStyle: { color: css("--li") } }, { name: "Spanish", value: L.ES?.views || 0, itemStyle: { color: css("--ig") } }] }],
   });
 }
-const kpi = (label, val, delta, noBadge) => `<div class="kpi"><span class="label">${label}</span>${noBadge ? "" : badge(delta)}<span class="val">${val}</span></div>`;
+const kpi = (label, val, m, noBadge) => `<div class="kpi"><span class="label">${label}</span>${noBadge ? "" : SMD.badge(m)}<span class="val">${val}</span></div>`;
 
 function platformView(p) {
-  const d = D.platforms[p];
+  const d = { ...D.platforms[p] }, S = SMD.S(); d.posts = SMD.langPosts(d.posts);
+  const flat = SMD.flatFor(d.metrics, S.win);
   document.documentElement.style.setProperty("--accent", P[p].color);
   const wins = Object.keys(d.metrics);
-  const cur = wins.includes(platformView.win) ? platformView.win : (wins.includes("28d") ? "28d" : wins[0]);
+  const cur = wins.includes(S.win) ? S.win : (wins.includes("28d") ? "28d" : wins[0]);
   const head = `<h1>${P[p].name}</h1><p class="sub">${esc(d.handle)}</p>`;
   if (!wins.length && !d.posts.length) {
     view.innerHTML = `${head}<div class="empty"><h3>No ${P[p].name} numbers yet</h3>Run <b>/analytics</b> in Claude on the laptop; the next sync publishes here.</div>`;
@@ -149,9 +147,12 @@ function platformView(p) {
   const shown = platformView.n || 10;
   const splitName = d.split.by === "category" ? "AI tips vs books" : "English vs Spanish";
   view.innerHTML = `${head}
-    ${wins.length ? `<div class="seg" role="group" aria-label="Time window">${wins.map(w => `<button data-w="${w}" aria-pressed="${w === cur}">${WIN[w] || w}</button>`).join("")}</div>
-    <div class="tiles">${Object.entries(d.metrics[cur]).map(([k, m]) => `<div class="tile"><span class="label">${LABELS[k] || k}</span>
-      <span class="val">${k === "engagement_rate" ? pct(m.value) : fmt(m.value, 1)}</span>${badge(m.delta)}</div>`).join("")}</div>` : ""}
+    <h2>Attention &amp; Engagement</h2>${SMD.attention(p, flat, S.win)}
+    ${wins.length ? `<h2>All numbers</h2><div class="seg" role="group" aria-label="Time window">${wins.map(w => `<button data-w="${w}" aria-pressed="${w === cur}">${WIN[w] || w}</button>`).join("")}</div>
+    <div class="tiles">${Object.entries(d.metrics[cur]).map(([k, m]) => `<div class="tile"><span class="label">${SMD.LAB[k] || LABELS[k] || k}</span>
+      <span class="val">${k === "engagement_rate" ? pct(m.value) : fmt(m.value, 1)}</span>${SMD.badge(m)}</div>`).join("")}</div>` : ""}
+    <h2>Audience Insights</h2>${SMD.audience(p, d, P)}
+    ${Object.keys(d.top || {}).length ? `<h2>Top content</h2>${SMD.tops(d)}` : ""}
     ${d.posts.length ? `<h2>Charts</h2>${carousel("pc", [
       { id: "bars", title: "Top posts", sub: `${P[p].reach} per post.` },
       { id: "split", title: splitName, sub: `${P[p].reach} per post, by group.` },
@@ -159,7 +160,7 @@ function platformView(p) {
     <h2>Posts</h2>
     <div class="posts">${d.posts.slice(0, shown).map(postCard).join("") || `<div class="empty">No posts tracked yet.</div>`}</div>
     ${d.posts.length > shown ? `<button class="more" id="more">Show ${Math.min(10, d.posts.length - shown)} more</button>` : ""}`;
-  view.querySelectorAll(".seg button").forEach(b => b.onclick = () => { platformView.win = b.dataset.w; render(true); });
+  view.querySelectorAll(".seg button").forEach(b => b.onclick = () => { S.win = b.dataset.w; SMD.save(); render(true); });
   const m = $("#more"); if (m) m.onclick = () => { platformView.n = shown + 10; render(true); };
   if (!d.posts.length) return;
   wireCarousel("pc");
@@ -202,7 +203,7 @@ function render(keepScroll) {
   document.documentElement.style.removeProperty("--accent");
   document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === (ROUTES[key] ? key : "overview") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
-  $("#synced").textContent = `Global · synced ${ago(D.generated_at)}`;
+  $("#synced").title = `Synced ${ago(D.generated_at)}`;
 }
 async function load() {
   try {
@@ -216,12 +217,21 @@ async function load() {
 }
 function setTheme(t) {
   document.documentElement.dataset.theme = t; localStorage.setItem("theme", t);
-  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#1C1930" : "#F3F4F8";
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0B0F19" : "#F3F4F8";
 }
 $("#themeBtn").onclick = () => { setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); render(true); };
 setTheme(localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 window.addEventListener("hashchange", () => render());
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D) load(); });
+
+$("#setBtn").onclick = () => SMD.openSettings({
+  extras: `<div class="smd-btns"><button type="button" data-act="pin">${localStorage.getItem("smd_pin") ? "Change or turn off PIN" : "Set a 4-digit PIN"}</button>
+    <button type="button" data-act="refresh">Refresh data</button></div>
+    <p class="note">New numbers arrive when you press Sync on the laptop. The PIN stays on this iPhone.</p>`,
+  wire(m, close) { m.addEventListener("click", e => { const a = e.target.dataset.act; if (!a) return;
+    close(); if (a === "pin") $("#lockBtn").click(); else { load(); toast("Refreshing…"); } }); },
+  onChange: () => render(true),
+});
 
 /* ---------- PIN lock (local only; a privacy screen, not encryption) ---------- */
 const PIN_KEY = "smd_pin", LOCK_AFTER = 60_000;
@@ -236,7 +246,7 @@ const Lock = {
   open(mode) {  // "unlock" | "set" | "confirm"
     this.mode = mode; this.buf = "";
     $("#lockTitle").textContent = mode === "unlock" ? "Enter PIN" : mode === "set" ? "Choose a 4-digit PIN" : "Confirm PIN";
-    $("#lockHint").textContent = mode === "unlock" ? "11SMD Analytics — Global" : "Stored only on this iPhone";
+    $("#lockHint").textContent = mode === "unlock" ? "Insights · Live Pulse" : "Stored only on this iPhone";
     $('[data-k="cancel"]').style.visibility = mode === "unlock" ? "hidden" : "visible";
     this.dots(); $("#lock").hidden = false;
   },

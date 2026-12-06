@@ -1,18 +1,37 @@
 {
-  "name": "11SMD Analytics — Global",
-  "short_name": "11SMD",
-  "description": "YouTube, Instagram, Pinterest and LinkedIn analytics in one place.",
+  "name": "Insights · Live Pulse",
+  "short_name": "Insights",
+  "description": "11SMD Insights: YouTube, Instagram, Pinterest and LinkedIn analytics in one place.",
   "id": "./",
   "start_url": "./#/overview",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1C1930",
-  "theme_color": "#1C1930",
+  "background_color": "#0B0F19",
+  "theme_color": "#0B0F19",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "icons/icon-192-v2.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/apple-touch-icon-v2.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
   ]
 }
