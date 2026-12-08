@@ -64,7 +64,7 @@ function overview() {
   const order = Object.keys(P);
   view.innerHTML = `
     <h1>Overview</h1>
-    <p class="sub">${SMD.WINL[S.win]} · synced ${ago(D.generated_at)}</p>
+    <p class="sub">${SMD.WINL[S.win]} · browser numbers read ${ago(Object.values((D.overview.sync || {}).browser || {}).sort()[0])}</p>
     <div class="hero">
       <div><div class="label">Total reach and views</div><div class="big">${fmt(k.reach.value)}</div>${SMD.badge(k.reach)}</div>
       <div class="ring" id="ring" role="img" aria-label="Reach by platform"></div>
@@ -203,7 +203,9 @@ function render(keepScroll) {
   document.documentElement.style.removeProperty("--accent");
   document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === (ROUTES[key] ? key : "overview") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
-  $("#synced").title = `Synced ${ago(D.generated_at)}`;
+  const when = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
+  const s = D.overview.sync || {};
+  $("#synced").textContent = `Last synced: ${when(s.last || D.generated_at)}`;
 }
 async function load() {
   try {
