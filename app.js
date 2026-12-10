@@ -81,6 +81,7 @@ function overview() {
     <div class="plist">${order.map(p => { const d = bp[p];
       return `<a class="pcard" href="#/${p}" style="--c:${P[p].color}"><div><h3>${P[p].name}</h3><span class="handle">${esc(d.handle)}</span></div>
         <div class="nums"><b>${fmt(d.followers.value)}</b><span>followers · ${fmt(d.reach.value)} ${P[p].reach.toLowerCase()}</span></div></a>`; }).join("")}</div>
+    ${D.aetheria ? `<h2>Aetheria Sleep</h2><p class="sub">Separate brand, not in the totals above.</p>${SMD.aetheriaSummary(D.aetheria)}` : ""}
     <h2>Trends</h2>
     ${carousel("ovc", [
       { id: "trend", title: "Follower growth", sub: "One point per sync day." },
@@ -190,9 +191,13 @@ function postCard(r) {
       <div><dt>Likes</dt><dd>${fmt(r.likes)}</dd></div><div><dt>Comments</dt><dd>${fmt(r.comments)}</dd></div></dl></article>`;
 }
 
+function aetheriaView() {
+  view.innerHTML = `<h1>Aetheria Sleep</h1><p class="sub">8-hour videos, Shorts and Instagram Reels</p>${SMD.aetheria(D.aetheria, SMD.S().win)}`;
+}
+
 /* ---------- shell ---------- */
 const ROUTES = { overview, youtube: () => platformView("youtube"), instagram: () => platformView("instagram"),
-  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin") };
+  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin"), aetheria: aetheriaView };
 function render(keepScroll) {
   if (!D) return;
   const key = location.hash.slice(2).split("?")[0] || "overview";

@@ -88,6 +88,33 @@ const SMD = (() => {
     return `<div class="goals">${GOALS.map(([k, name]) => { const c = cur[k] || 0, t = Math.max(1, +g[k] || 1), p = Math.min(100, c / t * 100);
       return `<div class="goal"><div class="gh"><span>${esc(name)}</span><b>${fmt(c, 1)} / ${fmt(t)}</b></div><div class="gbar"><i style="width:${Math.max(p > 0 ? 1.5 : 0, p)}%"></i></div><small>${p < 10 ? p.toFixed(1) : Math.round(p)}%</small></div>`; }).join("")}</div>`;
   }
+  /* ---------- Aetheria Sleep (second brand, one block per content format) ---------- */
+  const AE_COLOR = "#8B7CF6";
+  const aeTile = (label, m, v) => `<div class="tile" style="--accent:${AE_COLOR}"><span class="label">${esc(label)}</span><span class="val">${v ?? (m ? fmt(m.value, 1) : "–")}</span>${m ? badge(m) : ""}</div>`;
+  /* compact overview strip: one tile per format, linking to the Aetheria page */
+  function aetheriaSummary(a) {
+    if (!a) return "";
+    return `<a class="ae-link" href="#/aetheria"><div class="tiles attn">${a.formats.map(f => `<div class="tile" style="--accent:${AE_COLOR}">
+      <span class="label"><i class="dot ae"></i>${esc(f.name)}</span><span class="val">${fmt(f.totals.views)}</span>
+      <span class="ae-sub">views · ${f.posts.length} ${f.posts.length === 1 ? "post" : "posts"}</span></div>`).join("")}</div></a>`;
+  }
+  function aetheria(a, win) {
+    if (!a) return `<div class="empty"><h3>No Aetheria Sleep data yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
+    const ch = flatFor(a.channel.metrics, win), ig = flatFor(a.formats.find(f => f.key === "aetheria_reels")?.metrics, win);
+    const date = t => t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+    const post = p => { const t = esc(p.title || "Untitled");
+      return `<div class="ae-row">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${t}</a>` : `<span>${t}</span>`}
+        <b>${fmt(p.views)}</b><small>${date(p.published_at)}${p.likes != null ? ` · ${fmt(p.likes)} likes` : ""}${p.reach != null ? ` · ${fmt(p.reach)} reached` : ""}${p.watch_hours != null ? ` · ${fmt(p.watch_hours, 1)} watch h` : ""}${p.views == null ? " · no numbers yet" : ""}</small></div>`; };
+    const block = f => { const m = flatFor(f.metrics, win), t = f.totals;
+      return `<section class="acard ae-card"><h3>${esc(f.name)}</h3><p class="ae-sub">${esc(f.network)} ${esc(f.handle)} · ${esc(f.command)}</p>
+        <div class="ae-stats"><span><b class="val">${f.posts.length}</b>posts</span><span><b class="val">${fmt(t.views)}</b>views</span>
+          ${f.key === "aetheria_reels" ? `<span><b class="val">${fmt(m.reach?.value ?? t.reach)}</b>reached</span>` : `<span><b class="val">${fmt(m.watch_hours?.value ?? t.watch_hours, 1)}</b>watch h</span>`}
+          <span><b class="val">${fmt(t.likes)}</b>likes</span></div>
+        ${f.posts.map(post).join("") || `<p class="ae-sub">Nothing published yet.</p>`}</section>`; };
+    return `<div class="tiles attn">${aeTile("YouTube subscribers", ch.followers)}${aeTile("YouTube views", ch.views)}${aeTile("Watch time (h)", ch.watch_hours)}${aeTile("Instagram followers", ig.followers)}</div>
+      <h2>Views by format</h2><section class="acard ae-chart">${bars(a.formats.map(f => ({ label: f.name, value: f.totals.views ?? null })), "n")}</section>
+      <h2>By format</h2><div class="aud ae-formats">${a.formats.map(block).join("")}</div>`;
+  }
   const langPosts = posts => S.lang === "all" ? posts : posts.filter(r => !r.lang || r.lang === S.lang.toUpperCase());
 
   /* settings modal; host = { extras: html, wire(el), onChange() } */
@@ -118,5 +145,5 @@ const SMD = (() => {
     host.wire?.(m, close);
     m.querySelector("button, input").focus();
   }
-  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, langPosts, openSettings, esc, fmt, pct, WINL, LAB, PCT };
+  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheria, aetheriaSummary, langPosts, openSettings, esc, fmt, pct, WINL, LAB, PCT };
 })();

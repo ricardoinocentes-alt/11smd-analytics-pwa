@@ -127,7 +127,7 @@ h2 { font: 650 19px/1.2 var(--display); letter-spacing: -.01em; margin: 26px 0 1
 .empty h3 { margin: 0 0 6px; color: var(--ink); font: 650 17px/1.2 var(--display); }
 
 /* bottom tabs */
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 6px calc(var(--sr) + 6px) calc(var(--sb) + 6px) calc(var(--sl) + 6px);
   background: color-mix(in srgb, var(--sunk) 88%, transparent); backdrop-filter: blur(20px) saturate(1.5);
   -webkit-backdrop-filter: blur(20px) saturate(1.5); border-top: 1px solid var(--line); }

@@ -1,5 +1,5 @@
 /* 11SMD Analytics PWA service worker: app shell cache-first, data network-first, works offline with last data. */
-const CACHE = "smd-v4";
+const CACHE = "smd-v5";
 const SHELL = ["./", "index.html", "app.css", "app.js", "insights-core.js", "insights-core.css", "manifest.json", "icons/apple-touch-icon-v4.png", "icons/icon-192-v4.png", "icons/logo-v4.png",
   "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
