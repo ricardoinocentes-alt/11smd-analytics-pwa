@@ -61,3 +61,6 @@ body.mask .ae-row b { filter: blur(9px); }
 /* screenshot privacy mode */
 body.mask .val, body.mask .big, body.mask .nums b, body.mask .post dd, body.mask td.n, body.mask .brow b, body.mask .goal .gh b,
 body.mask .swirl-center b { filter: blur(9px); user-select: none; }
+
+.dot.well { background: #D9668F; }
+.well-card { border-top: 3px solid #D9668F; }

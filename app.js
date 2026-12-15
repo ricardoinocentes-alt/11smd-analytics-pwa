@@ -195,9 +195,13 @@ function aetheriaView() {
   view.innerHTML = `<h1>Aetheria Sleep</h1><p class="sub">8-hour videos, Shorts and Instagram Reels</p>${SMD.aetheria(D.aetheria, SMD.S().win)}`;
 }
 
+function wellnessView() {
+  view.innerHTML = `<h1>Wellness</h1><p class="sub">Personal LinkedIn posts</p>${SMD.wellness(D.wellness, SMD.S().win)}`;
+}
+
 /* ---------- shell ---------- */
 const ROUTES = { overview, youtube: () => platformView("youtube"), instagram: () => platformView("instagram"),
-  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin"), aetheria: aetheriaView };
+  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin"), aetheria: aetheriaView, wellness: wellnessView };
 function render(keepScroll) {
   if (!D) return;
   const key = location.hash.slice(2).split("?")[0] || "overview";
@@ -205,6 +209,8 @@ function render(keepScroll) {
   if (!keepScroll && render.last !== key) { platformView.n = 0; window.scrollTo(0, 0); }
   render.last = key;
   charts.forEach(c => c.dispose()); charts = [];
+  document.querySelector('.tabs [data-route="wellness"]').hidden = !D.wellness;
+  document.querySelector(".tabs").style.gridTemplateColumns = `repeat(${D.wellness ? 7 : 6}, minmax(0, 1fr))`;
   document.documentElement.style.removeProperty("--accent");
   document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === (ROUTES[key] ? key : "overview") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }

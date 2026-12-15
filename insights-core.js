@@ -115,6 +115,19 @@ const SMD = (() => {
       <h2>Views by format</h2><section class="acard ae-chart">${bars(a.formats.map(f => ({ label: f.name, value: f.totals.views ?? null })), "n")}</section>
       <h2>By format</h2><div class="aud ae-formats">${a.formats.map(block).join("")}</div>`;
   }
+  /* ---------- Wellness: owner's personal LinkedIn, outside every brand total ---------- */
+  function wellness(w, win) {
+    if (!w || !w.posts.length && !Object.keys(w.metrics).length) return `<div class="empty"><h3>No wellness data yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
+    const m = flatFor(w.metrics, win);
+    const t = (k, l) => `<div class="tile" style="--accent:#D9668F"><span class="label">${l}${m[k] && m[k].win !== win && m[k].win !== "lifetime" ? `<span class="wtag">${WINL[m[k].win] || m[k].win}</span>` : ""}</span><span class="val">${m[k] ? fmt(m[k].value, 1) : "–"}</span>${m[k] ? badge(m[k]) : ""}</div>`;
+    const date = x => x ? new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+    const post = p => `<div class="ae-row">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : `<span>${esc(p.title)}</span>`}
+      <b>${fmt(p.impressions)}</b><small>${date(p.published_at)} · ${fmt(p.likes)} reactions · ${fmt(p.comments)} comments</small></div>`;
+    const aud = Object.entries(w.audience || {});
+    return `<div class="tiles attn">${t("followers", "Followers")}${t("impressions", "Impressions")}${t("reach", "Members reached")}${t("engagements", "Engagements")}${t("likes", "Reactions")}${t("comments", "Comments")}</div>
+      <h2>Posts</h2><section class="acard well-card"><p class="ae-sub">Impressions per post</p>${w.posts.map(post).join("")}</section>
+      ${aud.length ? `<h2>Audience</h2><div class="aud">${aud.map(([g, items]) => `<section class="acard"><h3>${esc(g)}</h3>${bars(items, "%", 100)}</section>`).join("")}</div>` : ""}`;
+  }
   const langPosts = posts => S.lang === "all" ? posts : posts.filter(r => !r.lang || r.lang === S.lang.toUpperCase());
 
   /* settings modal; host = { extras: html, wire(el), onChange() } */
@@ -145,5 +158,5 @@ const SMD = (() => {
     host.wire?.(m, close);
     m.querySelector("button, input").focus();
   }
-  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheria, aetheriaSummary, langPosts, openSettings, esc, fmt, pct, WINL, LAB, PCT };
+  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheria, aetheriaSummary, wellness, langPosts, openSettings, esc, fmt, pct, WINL, LAB, PCT };
 })();
