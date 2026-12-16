@@ -3,7 +3,7 @@
    copied to app\static\ and mobile\ by app\sync_core.py. */
 const SMD = (() => {
   const WINL = { "7d": "7 days", "28d": "28 days", "90d": "90 days", lifetime: "Lifetime" };
-  const DEF = { win: "28d", lang: "all", mask: false, goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100 } };
+  const DEF = { win: "28d", mask: false, goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100 } };
   const GOALS = [["yt_hours", "YouTube watch hours", "Watch hours"], ["yt_subs", "YouTube subscribers", "Subscribers"],
     ["ig_followers", "Instagram followers", "Followers"], ["clicks", "Outbound clicks (all platforms)", "Clicks"]];
   const PCT = new Set(["engagement_rate", "save_rate", "ctr"]);
@@ -50,10 +50,11 @@ const SMD = (() => {
     if (!o.engagements && (o.likes || o.comments || o.shares)) o.engagements = { value: ["likes", "comments", "shares"].reduce((a, k) => a + (o[k]?.value || 0), 0), win: (o.likes || o.comments || o.shares).win };
     return o;
   }
+  const vrow = (v, m) => `<span class="vrow"><span class="val">${v}</span>${m ? badge(m) : ""}</span>`;
   const tile = (p, k, label, m, win) => {
     const v = m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–";
     const off = m && m.win && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : "";
-    return `<div class="tile"><span class="label">${esc(label)}${off}</span><span class="val">${v}</span>${m ? badge(m) : ""}</div>`;
+    return `<div class="tile"><span class="label">${esc(label)}${off}</span>${vrow(v, m)}</div>`;
   };
   function attention(p, flat, win) {
     const f = derive(flat);
@@ -64,10 +65,10 @@ const SMD = (() => {
       ["pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin", "ctr", "LinkedIn CTR"]];
     return `<div class="tiles attn">${pick.map(([p, k, l]) => { const f = derive(attn?.[p] || {}); const m = f[k];
       return `<div class="tile" style="--accent:${P[p].color}"><span class="label"><i class="dot ${P[p].cls}"></i>${esc(P[p].name)} · ${esc(l.replace("LinkedIn ", ""))}${m && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : ""}</span>
-        <span class="val">${m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–"}</span>${m ? badge(m) : ""}</div>`; }).join("")}</div>`;
+        ${vrow(m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–", m)}</div>`; }).join("")}</div>`;
   }
   const bars = (items, unit, max) => { const mx = max || Math.max(1, ...items.map(i => i.value || 0));
-    return items.map(i => `<div class="brow"><span class="bl">${esc(i.label)}${i.extra ? `<small>${esc(i.extra)}</small>` : ""}</span>
+    return items.map(i => `<div class="brow"><span class="bl" title="${esc(i.label)}" tabindex="0"><span class="bn">${esc(i.label)}</span>${i.extra ? `<small>${esc(i.extra)}</small>` : ""}</span>
       <span class="bt"><i style="width:${Math.max(1.5, (i.value || 0) / mx * 100)}%"></i></span><b>${unit === "%" ? pct(i.value) : fmt(i.value)}</b></div>`).join(""); };
   function audience(p, d, P) {
     const groups = Object.entries(d.audience || {});
@@ -79,7 +80,7 @@ const SMD = (() => {
   function tops(d) {
     const groups = Object.entries(d.top || {});
     if (!groups.length) return "";
-    return `<div class="aud">${groups.map(([g, items]) => `<section class="acard"><h3>${esc(g)}</h3>${bars(items, "n")}</section>`).join("")}</div>`;
+    return `<div class="aud tops">${groups.map(([g, items]) => `<section class="acard"><h3>${esc(g)}</h3>${bars(items, "n")}</section>`).join("")}</div>`;
   }
   function goals(attn) {
     const g = S.goals, a = attn || {};
@@ -90,7 +91,7 @@ const SMD = (() => {
   }
   /* ---------- Aetheria Sleep (second brand, one block per content format) ---------- */
   const AE_COLOR = "#8B7CF6";
-  const aeTile = (label, m, v) => `<div class="tile" style="--accent:${AE_COLOR}"><span class="label">${esc(label)}</span><span class="val">${v ?? (m ? fmt(m.value, 1) : "–")}</span>${m ? badge(m) : ""}</div>`;
+  const aeTile = (label, m, v) => `<div class="tile" style="--accent:${AE_COLOR}"><span class="label">${esc(label)}</span>${vrow(v ?? (m ? fmt(m.value, 1) : "–"), m)}</div>`;
   /* compact overview strip: one tile per format, linking to the Aetheria page */
   function aetheriaSummary(a) {
     if (!a) return "";
@@ -117,9 +118,9 @@ const SMD = (() => {
   }
   /* ---------- Wellness: owner's personal LinkedIn, outside every brand total ---------- */
   function wellness(w, win) {
-    if (!w || !w.posts.length && !Object.keys(w.metrics).length) return `<div class="empty"><h3>No wellness data yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
+    if (!w || !w.posts.length && !Object.keys(w.metrics).length) return `<div class="empty"><h3>No LinkedIn Wellness Posts data yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
     const m = flatFor(w.metrics, win);
-    const t = (k, l) => `<div class="tile" style="--accent:#D9668F"><span class="label">${l}${m[k] && m[k].win !== win && m[k].win !== "lifetime" ? `<span class="wtag">${WINL[m[k].win] || m[k].win}</span>` : ""}</span><span class="val">${m[k] ? fmt(m[k].value, 1) : "–"}</span>${m[k] ? badge(m[k]) : ""}</div>`;
+    const t = (k, l) => `<div class="tile" style="--accent:#D9668F"><span class="label">${l}${m[k] && m[k].win !== win && m[k].win !== "lifetime" ? `<span class="wtag">${WINL[m[k].win] || m[k].win}</span>` : ""}</span>${vrow(m[k] ? fmt(m[k].value, 1) : "–", m[k])}</div>`;
     const date = x => x ? new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
     const post = p => `<div class="ae-row">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : `<span>${esc(p.title)}</span>`}
       <b>${fmt(p.impressions)}</b><small>${date(p.published_at)} · ${fmt(p.likes)} reactions · ${fmt(p.comments)} comments</small></div>`;
@@ -128,7 +129,12 @@ const SMD = (() => {
       <h2>Posts</h2><section class="acard well-card"><p class="ae-sub">Impressions per post</p>${w.posts.map(post).join("")}</section>
       ${aud.length ? `<h2>Audience</h2><div class="aud">${aud.map(([g, items]) => `<section class="acard"><h3>${esc(g)}</h3>${bars(items, "%", 100)}</section>`).join("")}</div>` : ""}`;
   }
-  const langPosts = posts => S.lang === "all" ? posts : posts.filter(r => !r.lang || r.lang === S.lang.toUpperCase());
+  /* Growth insights: Claude's strategy notes, one card per platform */
+  const ADV_COLOR = { youtube: "#E8452C", instagram: "#F5A524", pinterest: "#18A999", linkedin: "#3B4FC4", aetheria_youtube: AE_COLOR, aetheria_reels: AE_COLOR, wellness_linkedin: "#D9668F" };
+  function whatToPost(list) {
+    if (!list?.length) return `<div class="empty"><h3>No strategy yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
+    return `<div class="aud advice">${list.map(a => `<section class="acard" style="border-top:3px solid ${ADV_COLOR[a.platform] || "var(--line)"}"><h3>${esc(a.name)}</h3><ul>${a.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></section>`).join("")}</div>`;
+  }
 
   /* settings modal; host = { extras: html, wire(el), onChange() } */
   function openSettings(host) {
@@ -140,7 +146,6 @@ const SMD = (() => {
       <div class="smd-head"><h2 id="smT">Settings</h2><button type="button" class="smd-x" data-close aria-label="Close">✕</button></div>
       <h3>Timeframe</h3>${seg("win", [["7d", "7 Days"], ["28d", "28 Days"], ["90d", "90 Days"]], S.win)}
       <p class="note">If a platform has not captured the chosen window yet, the nearest one is shown and tagged on the card.</p>
-      <h3>Language filter</h3>${seg("lang", [["all", "All"], ["en", "English"], ["es", "Spanish"]], S.lang)}
       <h3>Growth goals</h3><div class="gform">${GOALS.map(([k, , s]) => `<label>${s}<input inputmode="decimal" data-goal="${k}" value="${S.goals[k]}"></label>`).join("")}</div>
       <h3>Privacy</h3>
       <label class="sw"><input type="checkbox" id="smMask" ${S.mask ? "checked" : ""}><span>Screenshot privacy mode <small>Blurs numbers until you turn it off</small></span></label>
@@ -158,5 +163,5 @@ const SMD = (() => {
     host.wire?.(m, close);
     m.querySelector("button, input").focus();
   }
-  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheria, aetheriaSummary, wellness, langPosts, openSettings, esc, fmt, pct, WINL, LAB, PCT };
+  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheria, aetheriaSummary, wellness, whatToPost, openSettings, esc, fmt, pct, WINL, LAB, PCT };
 })();

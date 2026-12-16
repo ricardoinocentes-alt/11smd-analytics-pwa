@@ -176,3 +176,9 @@ h2 { font: 650 19px/1.2 var(--display); letter-spacing: -.01em; margin: 26px 0 1
   .slide { flex-basis: calc(50% - 6px); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.kpi { justify-content: space-between; min-height: 88px; }
+.hero .vrow { margin: 6px 0 4px; }
+.tabs a span.two-l { white-space: normal; text-align: center; font-size: 8.5px; line-height: 1.1; }
+.tabs a { font-size: 10px; }
+.tabs .glyph { font-style: normal; font-size: 13px; line-height: 12px; }

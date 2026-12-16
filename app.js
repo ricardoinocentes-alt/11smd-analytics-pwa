@@ -66,7 +66,7 @@ function overview() {
     <h1>Overview</h1>
     <p class="sub">${SMD.WINL[S.win]} · browser numbers read ${ago(Object.values((D.overview.sync || {}).browser || {}).sort()[0])}</p>
     <div class="hero">
-      <div><div class="label">Total reach and views</div><div class="big">${fmt(k.reach.value)}</div>${SMD.badge(k.reach)}</div>
+      <div><div class="label">Total reach and views</div><div class="vrow"><span class="big val">${fmt(k.reach.value)}</span>${SMD.badge(k.reach)}</div></div>
       <div class="ring" id="ring" role="img" aria-label="Reach by platform"></div>
     </div>
     <div class="kpis">
@@ -87,11 +87,7 @@ function overview() {
       { id: "trend", title: "Follower growth", sub: "One point per sync day." },
       { id: "share", title: "Reach by platform", sub: "Latest synced window." },
       { id: "topics", title: "Winning topics", sub: "Average views a day per post." },
-      { id: "lang", title: "English vs Spanish", sub: "Views on YouTube, Instagram, Pinterest." },
-    ])}
-    <h2>What to post next</h2>
-    ${ins.recommendations.length ? `<ul class="recs">${ins.recommendations.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`
-      : `<div class="empty">${esc(ins.notes[0] || "Sync on the laptop to see recommendations.")}</div>`}`;
+    ])}`;
   wireCarousel("ovc");
   const max = Math.max(1, ...order.map(p => bp[p].reach.value || 0));
   chart($("#ring"), {
@@ -124,18 +120,11 @@ function overview() {
     series: [{ type: "bar", barWidth: "58%", itemStyle: { borderRadius: [0, 6, 6, 0], color: css("--pin") }, data: t.map(x => Math.round(x.avg_per_day)),
       label: { show: true, position: "right", color: css("--ink"), fontSize: 11, formatter: v => fmt(v.value) + "/d" } }],
   });
-  const L = ins.language || {};
-  chart($("#lang"), {
-    tooltip: tip("item"),
-    series: [{ type: "pie", radius: ["46%", "74%"], padAngle: 3, itemStyle: { borderRadius: 8 },
-      label: { color: css("--ink"), fontSize: 11, formatter: x => `${x.name}\n${fmt(x.value)}` },
-      data: [{ name: "English", value: L.EN?.views || 0, itemStyle: { color: css("--li") } }, { name: "Spanish", value: L.ES?.views || 0, itemStyle: { color: css("--ig") } }] }],
-  });
 }
-const kpi = (label, val, m, noBadge) => `<div class="kpi"><span class="label">${label}</span>${noBadge ? "" : SMD.badge(m)}<span class="val">${val}</span></div>`;
+const kpi = (label, val, m, noBadge) => `<div class="kpi"><span class="label">${label}</span><span class="vrow"><span class="val">${val}</span>${noBadge ? "" : SMD.badge(m)}</span></div>`;
 
 function platformView(p) {
-  const d = { ...D.platforms[p] }, S = SMD.S(); d.posts = SMD.langPosts(d.posts);
+  const d = D.platforms[p], S = SMD.S();
   const flat = SMD.flatFor(d.metrics, S.win);
   document.documentElement.style.setProperty("--accent", P[p].color);
   const wins = Object.keys(d.metrics);
@@ -146,17 +135,16 @@ function platformView(p) {
     return;
   }
   const shown = platformView.n || 10;
-  const splitName = d.split.by === "category" ? "AI tips vs books" : "English vs Spanish";
   view.innerHTML = `${head}
     <h2>Attention &amp; Engagement</h2>${SMD.attention(p, flat, S.win)}
     ${wins.length ? `<h2>All numbers</h2><div class="seg" role="group" aria-label="Time window">${wins.map(w => `<button data-w="${w}" aria-pressed="${w === cur}">${WIN[w] || w}</button>`).join("")}</div>
     <div class="tiles">${Object.entries(d.metrics[cur]).map(([k, m]) => `<div class="tile"><span class="label">${SMD.LAB[k] || LABELS[k] || k}</span>
-      <span class="val">${k === "engagement_rate" ? pct(m.value) : fmt(m.value, 1)}</span>${SMD.badge(m)}</div>`).join("")}</div>` : ""}
+      <span class="vrow"><span class="val">${k === "engagement_rate" ? pct(m.value) : fmt(m.value, 1)}</span>${SMD.badge(m)}</span></div>`).join("")}</div>` : ""}
     <h2>Audience Insights</h2>${SMD.audience(p, d, P)}
     ${Object.keys(d.top || {}).length ? `<h2>Top content</h2>${SMD.tops(d)}` : ""}
     ${d.posts.length ? `<h2>Charts</h2>${carousel("pc", [
       { id: "bars", title: "Top posts", sub: `${P[p].reach} per post.` },
-      { id: "split", title: splitName, sub: `${P[p].reach} per post, by group.` },
+      ...(p === "linkedin" ? [{ id: "split", title: "AI tips vs books", sub: `${P[p].reach} per post, by group.` }] : []),
     ])}` : ""}
     <h2>Posts</h2>
     <div class="posts">${d.posts.slice(0, shown).map(postCard).join("") || `<div class="empty">No posts tracked yet.</div>`}</div>
@@ -172,6 +160,7 @@ function platformView(p) {
     series: [{ type: "bar", barWidth: "58%", color: P[p].color, itemStyle: { borderRadius: [0, 6, 6, 0] }, data: top.map(x => x.primary),
       label: { show: true, position: "right", color: css("--ink"), fontSize: 11, formatter: v => fmt(v.value) } }],
   });
+  if (p !== "linkedin") return;
   const g = Object.entries(d.split.groups);
   chart($("#split"), {
     grid: { left: 44, right: 10, top: 20, bottom: 26 }, tooltip: tip(),
@@ -184,9 +173,9 @@ function platformView(p) {
 }
 function postCard(r) {
   const when = r.published_at ? new Date(r.published_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  const title = esc(trim(cleanTitle(r.title), 90));
-  return `<article class="post">${r.url ? `<a class="t" href="${esc(r.url)}" target="_blank" rel="noopener">${title}</a>` : `<span class="t">${title}</span>`}
-    <div class="meta">${when}${r.lang ? `<span class="tag">${r.lang}</span>` : ""}${r.category ? `<span class="tag">${r.category === "books" ? "Book" : "AI tip"}</span>` : ""}${r.topic ? `<span class="tag">${esc(r.topic)}</span>` : ""}</div>
+  const title = esc(trim(cleanTitle(r.title), 90)), full = esc(r.title);
+  return `<article class="post">${r.url ? `<a class="t" title="${full}" href="${esc(r.url)}" target="_blank" rel="noopener">${title}</a>` : `<span class="t" title="${full}">${title}</span>`}
+    <div class="meta">${when}${r.category ? `<span class="tag">${r.category === "books" ? "Book" : "AI tip"}</span>` : ""}${r.topic ? `<span class="tag">${esc(r.topic)}</span>` : ""}</div>
     <dl><div><dt>Views</dt><dd>${fmt(r.primary)}</dd></div><div><dt>Per day</dt><dd>${r.per_day != null ? fmt(r.per_day) : "–"}</dd></div>
       <div><dt>Likes</dt><dd>${fmt(r.likes)}</dd></div><div><dt>Comments</dt><dd>${fmt(r.comments)}</dd></div></dl></article>`;
 }
@@ -196,12 +185,21 @@ function aetheriaView() {
 }
 
 function wellnessView() {
-  view.innerHTML = `<h1>Wellness</h1><p class="sub">Personal LinkedIn posts</p>${SMD.wellness(D.wellness, SMD.S().win)}`;
+  view.innerHTML = `<h1>LinkedIn Wellness Posts</h1><p class="sub">Personal LinkedIn profile</p>${SMD.wellness(D.wellness, SMD.S().win)}`;
+}
+
+function insightsView() {
+  const d = D.insights, t = d.topics.slice(0, 8);
+  const max = Math.max(1, ...t.map(x => x.avg_per_day));
+  view.innerHTML = `<h1>Growth insights</h1><p class="sub">${esc(d.notes.join(" "))}</p>
+    <h2>What to Post</h2>${SMD.whatToPost(d.advice)}
+    <h2>Winning topics</h2><section class="acard">${t.map(x => `<div class="brow"><span class="bl">${esc(x.topic)}</span><span class="bt"><i style="width:${Math.max(1.5, x.avg_per_day / max * 100)}%"></i></span><b>${fmt(x.avg_per_day)}/d</b></div>`).join("")}</section>
+    <h2>Best posting windows</h2><section class="acard">${d.windows.slice(0, 8).map(w => `<div class="ae-row"><span>${esc(P[w.platform].name)} · ${w.slot} UK</span><b>${fmt(w.avg_per_day)}/d</b><small>${w.posts} posts</small></div>`).join("")}</section>`;
 }
 
 /* ---------- shell ---------- */
 const ROUTES = { overview, youtube: () => platformView("youtube"), instagram: () => platformView("instagram"),
-  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin"), aetheria: aetheriaView, wellness: wellnessView };
+  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin"), aetheria: aetheriaView, wellness: wellnessView, insights: insightsView };
 function render(keepScroll) {
   if (!D) return;
   const key = location.hash.slice(2).split("?")[0] || "overview";
@@ -210,7 +208,7 @@ function render(keepScroll) {
   render.last = key;
   charts.forEach(c => c.dispose()); charts = [];
   document.querySelector('.tabs [data-route="wellness"]').hidden = !D.wellness;
-  document.querySelector(".tabs").style.gridTemplateColumns = `repeat(${D.wellness ? 7 : 6}, minmax(0, 1fr))`;
+  document.querySelector(".tabs").style.gridTemplateColumns = `repeat(${D.wellness ? 8 : 7}, minmax(0, 1fr))`;
   document.documentElement.style.removeProperty("--accent");
   document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === (ROUTES[key] ? key : "overview") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
