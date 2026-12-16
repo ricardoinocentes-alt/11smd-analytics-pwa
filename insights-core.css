@@ -79,3 +79,8 @@ body.mask .swirl-center b { filter: blur(9px); user-select: none; }
 .tops .bl:focus .bn, .tops .bl:active .bn { white-space: normal; }
 .advice { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .advice ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13.5px; }
+
+.dot.aei { background: #C084FC; } .dot.well { background: #D9668F; }
+a.ae-link.tile { color: inherit; text-decoration: none; }
+.smd-select { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.smd-select select { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); }

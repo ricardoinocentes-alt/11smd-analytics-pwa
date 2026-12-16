@@ -1,11 +1,15 @@
 "use strict";
 /* Insights · Live Pulse (11SMD) · iPhone PWA. Reads mobile_data.json (exported by app\publish_mobile.py). */
 const P = {
-  youtube: { name: "YouTube", cls: "yt", color: "#E8452C", reach: "Views" },
-  instagram: { name: "Instagram", cls: "ig", color: "#F5A524", reach: "Reach" },
-  pinterest: { name: "Pinterest", cls: "pin", color: "#18A999", reach: "Impressions" },
-  linkedin: { name: "LinkedIn", cls: "li", color: "#3B4FC4", reach: "Impressions" },
+  slashtips_youtube: { name: "Slash Tips YouTube", short: "YouTube", brand: "Slash Tips", cls: "yt", color: "#E8452C", reach: "Views" },
+  slashtips_instagram: { name: "Slash Tips Instagram", short: "Instagram", brand: "Slash Tips", cls: "ig", color: "#F5A524", reach: "Reach" },
+  aetheria_youtube: { name: "Aetheria YouTube", short: "YouTube", brand: "Aetheria Sleep", cls: "ae", color: "#8B7CF6", reach: "Views" },
+  aetheria_instagram: { name: "Aetheria Instagram", short: "Instagram", brand: "Aetheria Sleep", cls: "aei", color: "#C084FC", reach: "Reach" },
+  aetheria_pinterest: { name: "Aetheria Pinterest", short: "Pinterest", brand: "Aetheria Sleep", cls: "pin", color: "#18A999", reach: "Impressions" },
+  linkedin_ropdi: { name: "ROPDI Designs & Productions", short: "ROPDI Page", brand: "LinkedIn", cls: "li", color: "#3B4FC4", reach: "Impressions" },
+  linkedin_wellness: { name: "Ricardo Wellness Posts", short: "Wellness Posts", brand: "LinkedIn", cls: "well", color: "#D9668F", reach: "Impressions" },
 };
+const TOTAL = ["slashtips_youtube", "slashtips_instagram", "aetheria_pinterest", "linkedin_ropdi"];
 const LABELS = { followers: "Followers", views: "Views", reach: "Reach", impressions: "Impressions", watch_hours: "Watch time (h)",
   likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks",
   engagements: "Engagements", engagement_rate: "Engagement rate", subs_gained: "Subs gained" };
@@ -61,7 +65,7 @@ function wireCarousel(id) {
 /* ---------- views ---------- */
 function overview() {
   const S = SMD.S(), o = (D.overview_by_win && D.overview_by_win[S.win]) || D.overview, k = o.kpis, bp = o.by_platform, ins = D.insights;
-  const order = Object.keys(P);
+  const order = TOTAL;
   view.innerHTML = `
     <h1>Overview</h1>
     <p class="sub">${SMD.WINL[S.win]} · browser numbers read ${ago(Object.values((D.overview.sync || {}).browser || {}).sort()[0])}</p>
@@ -81,7 +85,7 @@ function overview() {
     <div class="plist">${order.map(p => { const d = bp[p];
       return `<a class="pcard" href="#/${p}" style="--c:${P[p].color}"><div><h3>${P[p].name}</h3><span class="handle">${esc(d.handle)}</span></div>
         <div class="nums"><b>${fmt(d.followers.value)}</b><span>followers · ${fmt(d.reach.value)} ${P[p].reach.toLowerCase()}</span></div></a>`; }).join("")}</div>
-    ${D.aetheria ? `<h2>Aetheria Sleep</h2><p class="sub">Separate brand, not in the totals above.</p>${SMD.aetheriaSummary(D.aetheria)}` : ""}
+    ${o.aetheria ? `<h2>Aetheria Sleep</h2><p class="sub">Separate brand, not in the totals above.</p>${SMD.aetheriaSummary(o.aetheria)}` : ""}
     <h2>Trends</h2>
     ${carousel("ovc", [
       { id: "trend", title: "Follower growth", sub: "One point per sync day." },
@@ -129,7 +133,10 @@ function platformView(p) {
   document.documentElement.style.setProperty("--accent", P[p].color);
   const wins = Object.keys(d.metrics);
   const cur = wins.includes(S.win) ? S.win : (wins.includes("28d") ? "28d" : wins[0]);
-  const head = `<h1>${P[p].name}</h1><p class="sub">${esc(d.handle)}</p>`;
+  const g2 = Object.keys(d.split.groups).filter(k => k !== "Unknown").length > 1;
+  const subs = Object.keys(P).filter(k => P[k].brand === P[p].brand);
+  const head = `<nav class="seg subnav" aria-label="${esc(P[p].brand)}">${subs.map(k => `<a href="#/${k}" ${k === p ? 'aria-current="page"' : ""}>${esc(P[k].short)}</a>`).join("")}</nav>
+    <h1>${esc(P[p].brand)} · ${esc(P[p].short)}</h1><p class="sub">${esc(d.handle)}</p>`;
   if (!wins.length && !d.posts.length) {
     view.innerHTML = `${head}<div class="empty"><h3>No ${P[p].name} numbers yet</h3>Run <b>/analytics</b> in Claude on the laptop; the next sync publishes here.</div>`;
     return;
@@ -144,7 +151,7 @@ function platformView(p) {
     ${Object.keys(d.top || {}).length ? `<h2>Top content</h2>${SMD.tops(d)}` : ""}
     ${d.posts.length ? `<h2>Charts</h2>${carousel("pc", [
       { id: "bars", title: "Top posts", sub: `${P[p].reach} per post.` },
-      ...(p === "linkedin" ? [{ id: "split", title: "AI tips vs books", sub: `${P[p].reach} per post, by group.` }] : []),
+      ...(g2 ? [{ id: "split", title: p === "linkedin_ropdi" ? "AI tips vs books" : "8-hour videos vs Shorts", sub: `${P[p].reach} per post, by group.` }] : []),
     ])}` : ""}
     <h2>Posts</h2>
     <div class="posts">${d.posts.slice(0, shown).map(postCard).join("") || `<div class="empty">No posts tracked yet.</div>`}</div>
@@ -160,11 +167,11 @@ function platformView(p) {
     series: [{ type: "bar", barWidth: "58%", color: P[p].color, itemStyle: { borderRadius: [0, 6, 6, 0] }, data: top.map(x => x.primary),
       label: { show: true, position: "right", color: css("--ink"), fontSize: 11, formatter: v => fmt(v.value) } }],
   });
-  if (p !== "linkedin") return;
+  if (!g2) return;
   const g = Object.entries(d.split.groups);
   chart($("#split"), {
     grid: { left: 44, right: 10, top: 20, bottom: 26 }, tooltip: tip(),
-    xAxis: { type: "category", data: g.map(x => x[0] === "books" ? "Books" : x[0] === "tips" ? "AI tips" : x[0]), ...axis(), splitLine: { show: false } },
+    xAxis: { type: "category", data: g.map(x => SMD.tag(x[0])), ...axis(), splitLine: { show: false } },
     yAxis: { type: "value", ...axis() },
     series: [{ type: "bar", barWidth: "42%", itemStyle: { borderRadius: [8, 8, 0, 0] }, color: P[p].color,
       data: g.map(x => Math.round(x[1].views / Math.max(1, x[1].posts))),
@@ -175,17 +182,9 @@ function postCard(r) {
   const when = r.published_at ? new Date(r.published_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const title = esc(trim(cleanTitle(r.title), 90)), full = esc(r.title);
   return `<article class="post">${r.url ? `<a class="t" title="${full}" href="${esc(r.url)}" target="_blank" rel="noopener">${title}</a>` : `<span class="t" title="${full}">${title}</span>`}
-    <div class="meta">${when}${r.category ? `<span class="tag">${r.category === "books" ? "Book" : "AI tip"}</span>` : ""}${r.topic ? `<span class="tag">${esc(r.topic)}</span>` : ""}</div>
+    <div class="meta">${when}${r.category ? `<span class="tag">${esc(SMD.tag(r.category))}</span>` : ""}${r.topic ? `<span class="tag">${esc(r.topic)}</span>` : ""}</div>
     <dl><div><dt>Views</dt><dd>${fmt(r.primary)}</dd></div><div><dt>Per day</dt><dd>${r.per_day != null ? fmt(r.per_day) : "–"}</dd></div>
       <div><dt>Likes</dt><dd>${fmt(r.likes)}</dd></div><div><dt>Comments</dt><dd>${fmt(r.comments)}</dd></div></dl></article>`;
-}
-
-function aetheriaView() {
-  view.innerHTML = `<h1>Aetheria Sleep</h1><p class="sub">8-hour videos, Shorts and Instagram Reels</p>${SMD.aetheria(D.aetheria, SMD.S().win)}`;
-}
-
-function wellnessView() {
-  view.innerHTML = `<h1>LinkedIn Wellness Posts</h1><p class="sub">Personal LinkedIn profile</p>${SMD.wellness(D.wellness, SMD.S().win)}`;
 }
 
 function insightsView() {
@@ -198,8 +197,7 @@ function insightsView() {
 }
 
 /* ---------- shell ---------- */
-const ROUTES = { overview, youtube: () => platformView("youtube"), instagram: () => platformView("instagram"),
-  pinterest: () => platformView("pinterest"), linkedin: () => platformView("linkedin"), aetheria: aetheriaView, wellness: wellnessView, insights: insightsView };
+const ROUTES = { overview, insights: insightsView, ...Object.fromEntries(Object.keys(P).map(k => [k, () => platformView(k)])) };
 function render(keepScroll) {
   if (!D) return;
   const key = location.hash.slice(2).split("?")[0] || "overview";
@@ -207,10 +205,10 @@ function render(keepScroll) {
   if (!keepScroll && render.last !== key) { platformView.n = 0; window.scrollTo(0, 0); }
   render.last = key;
   charts.forEach(c => c.dispose()); charts = [];
-  document.querySelector('.tabs [data-route="wellness"]').hidden = !D.wellness;
-  document.querySelector(".tabs").style.gridTemplateColumns = `repeat(${D.wellness ? 8 : 7}, minmax(0, 1fr))`;
   document.documentElement.style.removeProperty("--accent");
-  document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === (ROUTES[key] ? key : "overview") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const at = ROUTES[key] ? key : "overview";
+  document.querySelectorAll("[data-route]").forEach(a => (a.dataset.brand ? P[at]?.brand === a.dataset.brand : a.dataset.route === at)
+    ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
   const when = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
   const s = D.overview.sync || {};

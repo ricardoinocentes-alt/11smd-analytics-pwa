@@ -3,7 +3,7 @@
    copied to app\static\ and mobile\ by app\sync_core.py. */
 const SMD = (() => {
   const WINL = { "7d": "7 days", "28d": "28 days", "90d": "90 days", lifetime: "Lifetime" };
-  const DEF = { win: "28d", mask: false, goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100 } };
+  const DEF = { win: "28d", mask: false, browser: "system", goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100 } };
   const GOALS = [["yt_hours", "YouTube watch hours", "Watch hours"], ["yt_subs", "YouTube subscribers", "Subscribers"],
     ["ig_followers", "Instagram followers", "Followers"], ["clicks", "Outbound clicks (all platforms)", "Clicks"]];
   const PCT = new Set(["engagement_rate", "save_rate", "ctr"]);
@@ -12,11 +12,14 @@ const SMD = (() => {
     engagement_rate: "Engagement rate", subs_gained: "Subscribers gained", interactions: "Interactions", accounts_engaged: "Accounts engaged",
     profile_visits: "Profile visits", save_rate: "Save rate", ctr: "Click-through rate" };
   const ATTN = {
-    youtube: [["watch_hours", "Watch time (h)"], ["subs_gained", "Subscribers gained"], ["views", "Views"], ["followers", "Subscribers"]],
-    instagram: [["views", "Views"], ["reach", "Accounts reached"], ["interactions", "Interactions"], ["accounts_engaged", "Accounts engaged"], ["profile_visits", "Profile visits"], ["followers", "Followers"]],
-    pinterest: [["outbound_clicks", "Outbound clicks"], ["impressions", "Impressions"], ["saves", "Saves"], ["save_rate", "Save rate"]],
-    linkedin: [["impressions", "Impressions"], ["ctr", "Click-through rate"], ["engagements", "Reactions & engagement"], ["followers", "Followers"]],
+    slashtips_youtube: [["watch_hours", "Watch time (h)"], ["subs_gained", "Subscribers gained"], ["views", "Views"], ["followers", "Subscribers"]],
+    slashtips_instagram: [["views", "Views"], ["reach", "Accounts reached"], ["interactions", "Interactions"], ["accounts_engaged", "Accounts engaged"], ["profile_visits", "Profile visits"], ["followers", "Followers"]],
+    aetheria_pinterest: [["outbound_clicks", "Outbound clicks"], ["impressions", "Impressions"], ["saves", "Saves"], ["save_rate", "Save rate"], ["followers", "Followers"]],
+    linkedin_ropdi: [["impressions", "Impressions"], ["ctr", "Click-through rate"], ["engagements", "Reactions & engagement"], ["followers", "Followers"]],
+    linkedin_wellness: [["followers", "Followers"], ["impressions", "Impressions"], ["reach", "Members reached"], ["engagements", "Engagements"], ["likes", "Reactions"], ["comments", "Comments"]],
   };
+  ATTN.aetheria_youtube = ATTN.slashtips_youtube;
+  ATTN.aetheria_instagram = ATTN.slashtips_instagram;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (v, d = 0) => v == null ? "–" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1) + "K"
     : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d });
@@ -61,8 +64,8 @@ const SMD = (() => {
     return `<div class="tiles attn">${ATTN[p].map(([k, l]) => tile(p, k, l, f[k], win)).join("")}</div>`;
   }
   function overviewAttention(attn, win, P) {
-    const pick = [["youtube", "watch_hours", "Watch time (h)"], ["instagram", "interactions", "Interactions"],
-      ["pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin", "ctr", "LinkedIn CTR"]];
+    const pick = [["slashtips_youtube", "watch_hours", "Watch time (h)"], ["slashtips_instagram", "interactions", "Interactions"],
+      ["aetheria_pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin_ropdi", "ctr", "CTR"]];
     return `<div class="tiles attn">${pick.map(([p, k, l]) => { const f = derive(attn?.[p] || {}); const m = f[k];
       return `<div class="tile" style="--accent:${P[p].color}"><span class="label"><i class="dot ${P[p].cls}"></i>${esc(P[p].name)} · ${esc(l.replace("LinkedIn ", ""))}${m && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : ""}</span>
         ${vrow(m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–", m)}</div>`; }).join("")}</div>`;
@@ -72,8 +75,8 @@ const SMD = (() => {
       <span class="bt"><i style="width:${Math.max(1.5, (i.value || 0) / mx * 100)}%"></i></span><b>${unit === "%" ? pct(i.value) : fmt(i.value)}</b></div>`).join(""); };
   function audience(p, d, P) {
     const groups = Object.entries(d.audience || {});
-    const hint = { youtube: "YouTube Studio → Audience", instagram: "Meta Business Suite → Insights → Audience", pinterest: "Pinterest Analytics → Audience insights",
-      linkedin: "LinkedIn Page → Analytics → Followers & Visitors" }[p];
+    const hint = p.endsWith("youtube") ? "YouTube Studio → Audience" : p.endsWith("instagram") ? "Meta Business Suite → Insights → Audience"
+      : p.endsWith("pinterest") ? "Pinterest Analytics → Audience insights" : "LinkedIn analytics → Followers";
     if (!groups.length) return `<div class="empty"><h3>No audience data yet</h3>Run <b>/analytics</b> in Claude on the laptop: it reads ${hint} and the next sync shows it here.</div>`;
     return `<div class="aud">${groups.map(([g, items]) => `<section class="acard"><h3>${esc(g)}</h3>${bars(items, "%", 100)}</section>`).join("")}</div>`;
   }
@@ -84,53 +87,29 @@ const SMD = (() => {
   }
   function goals(attn) {
     const g = S.goals, a = attn || {};
-    const cur = { yt_hours: a.youtube?.watch_hours?.value, yt_subs: a.youtube?.followers?.value, ig_followers: a.instagram?.followers?.value,
+    const cur = { yt_hours: a.slashtips_youtube?.watch_hours?.value, yt_subs: a.slashtips_youtube?.followers?.value, ig_followers: a.slashtips_instagram?.followers?.value,
       clicks: Object.values(a).reduce((s, x) => s + (x.outbound_clicks?.value || 0), 0) };
     return `<div class="goals">${GOALS.map(([k, name]) => { const c = cur[k] || 0, t = Math.max(1, +g[k] || 1), p = Math.min(100, c / t * 100);
       return `<div class="goal"><div class="gh"><span>${esc(name)}</span><b>${fmt(c, 1)} / ${fmt(t)}</b></div><div class="gbar"><i style="width:${Math.max(p > 0 ? 1.5 : 0, p)}%"></i></div><small>${p < 10 ? p.toFixed(1) : Math.round(p)}%</small></div>`; }).join("")}</div>`;
   }
   /* ---------- Aetheria Sleep (second brand, one block per content format) ---------- */
   const AE_COLOR = "#8B7CF6";
-  const aeTile = (label, m, v) => `<div class="tile" style="--accent:${AE_COLOR}"><span class="label">${esc(label)}</span>${vrow(v ?? (m ? fmt(m.value, 1) : "–"), m)}</div>`;
-  /* compact overview strip: one tile per format, linking to the Aetheria page */
-  function aetheriaSummary(a) {
-    if (!a) return "";
-    return `<a class="ae-link" href="#/aetheria"><div class="tiles attn">${a.formats.map(f => `<div class="tile" style="--accent:${AE_COLOR}">
-      <span class="label"><i class="dot ae"></i>${esc(f.name)}</span><span class="val">${fmt(f.totals.views)}</span>
-      <span class="ae-sub">views · ${f.posts.length} ${f.posts.length === 1 ? "post" : "posts"}</span></div>`).join("")}</div></a>`;
-  }
-  function aetheria(a, win) {
-    if (!a) return `<div class="empty"><h3>No Aetheria Sleep data yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
-    const ch = flatFor(a.channel.metrics, win), ig = flatFor(a.formats.find(f => f.key === "aetheria_reels")?.metrics, win);
-    const date = t => t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
-    const post = p => { const t = esc(p.title || "Untitled");
-      return `<div class="ae-row">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${t}</a>` : `<span>${t}</span>`}
-        <b>${fmt(p.views)}</b><small>${date(p.published_at)}${p.likes != null ? ` · ${fmt(p.likes)} likes` : ""}${p.reach != null ? ` · ${fmt(p.reach)} reached` : ""}${p.watch_hours != null ? ` · ${fmt(p.watch_hours, 1)} watch h` : ""}${p.views == null ? " · no numbers yet" : ""}</small></div>`; };
-    const block = f => { const m = flatFor(f.metrics, win), t = f.totals;
-      return `<section class="acard ae-card"><h3>${esc(f.name)}</h3><p class="ae-sub">${esc(f.network)} ${esc(f.handle)} · ${esc(f.command)}</p>
-        <div class="ae-stats"><span><b class="val">${f.posts.length}</b>posts</span><span><b class="val">${fmt(t.views)}</b>views</span>
-          ${f.key === "aetheria_reels" ? `<span><b class="val">${fmt(m.reach?.value ?? t.reach)}</b>reached</span>` : `<span><b class="val">${fmt(m.watch_hours?.value ?? t.watch_hours, 1)}</b>watch h</span>`}
-          <span><b class="val">${fmt(t.likes)}</b>likes</span></div>
-        ${f.posts.map(post).join("") || `<p class="ae-sub">Nothing published yet.</p>`}</section>`; };
-    return `<div class="tiles attn">${aeTile("YouTube subscribers", ch.followers)}${aeTile("YouTube views", ch.views)}${aeTile("Watch time (h)", ch.watch_hours)}${aeTile("Instagram followers", ig.followers)}</div>
-      <h2>Views by format</h2><section class="acard ae-chart">${bars(a.formats.map(f => ({ label: f.name, value: f.totals.views ?? null })), "n")}</section>
-      <h2>By format</h2><div class="aud ae-formats">${a.formats.map(block).join("")}</div>`;
-  }
-  /* ---------- Wellness: owner's personal LinkedIn, outside every brand total ---------- */
-  function wellness(w, win) {
-    if (!w || !w.posts.length && !Object.keys(w.metrics).length) return `<div class="empty"><h3>No LinkedIn Wellness Posts data yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
-    const m = flatFor(w.metrics, win);
-    const t = (k, l) => `<div class="tile" style="--accent:#D9668F"><span class="label">${l}${m[k] && m[k].win !== win && m[k].win !== "lifetime" ? `<span class="wtag">${WINL[m[k].win] || m[k].win}</span>` : ""}</span>${vrow(m[k] ? fmt(m[k].value, 1) : "–", m[k])}</div>`;
-    const date = x => x ? new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
-    const post = p => `<div class="ae-row">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : `<span>${esc(p.title)}</span>`}
-      <b>${fmt(p.impressions)}</b><small>${date(p.published_at)} · ${fmt(p.likes)} reactions · ${fmt(p.comments)} comments</small></div>`;
-    const aud = Object.entries(w.audience || {});
-    return `<div class="tiles attn">${t("followers", "Followers")}${t("impressions", "Impressions")}${t("reach", "Members reached")}${t("engagements", "Engagements")}${t("likes", "Reactions")}${t("comments", "Comments")}</div>
-      <h2>Posts</h2><section class="acard well-card"><p class="ae-sub">Impressions per post</p>${w.posts.map(post).join("")}</section>
-      ${aud.length ? `<h2>Audience</h2><div class="aud">${aud.map(([g, items]) => `<section class="acard"><h3>${esc(g)}</h3>${bars(items, "%", 100)}</section>`).join("")}</div>` : ""}`;
+  /* compact overview strip: one tile per Aetheria view (not in the totals) */
+  function aetheriaSummary(list) {
+    if (!list?.length) return "";
+    return `<div class="tiles attn">${list.map(f => `<a class="tile ae-link" href="#/${f.key}" style="--accent:${AE_COLOR}">
+      <span class="label"><i class="dot ae"></i>${esc(f.name)}</span><span class="val">${fmt(f.views)}</span>
+      <span class="ae-sub">views · ${f.posts} ${f.posts === 1 ? "post" : "posts"}</span></a>`).join("")}</div>`;
   }
   /* Growth insights: Claude's strategy notes, one card per platform */
-  const ADV_COLOR = { youtube: "#E8452C", instagram: "#F5A524", pinterest: "#18A999", linkedin: "#3B4FC4", aetheria_youtube: AE_COLOR, aetheria_reels: AE_COLOR, wellness_linkedin: "#D9668F" };
+  const ADV_COLOR = { slashtips_youtube: "#E8452C", slashtips_instagram: "#F5A524", aetheria_youtube: AE_COLOR, aetheria_instagram: "#C084FC", aetheria_pinterest: "#18A999", linkedin_ropdi: "#3B4FC4", linkedin_wellness: "#D9668F" };
+  const BROWSERS = [["system", "System Default"], ["chrome", "Google Chrome"], ["edge", "Microsoft Edge"], ["firefox", "Mozilla Firefox"], ["brave", "Brave"],
+    ["opera", "Opera"], ["vivaldi", "Vivaldi"], ["arc", "Arc"], ["safari", "Safari"]];
+  const browserPicker = () => `<h3>Browser preference</h3><label class="smd-select">Default browser for platform links
+    <select data-browser>${BROWSERS.map(([v, l]) => `<option value="${v}" ${v === S.browser ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <p class="note">Chrome opens each view in its own Chrome profile. A browser that is not installed falls back to the system default.</p>`;
+  const TAGS = { books: "Book", tips: "AI tip", wellness: "Wellness" };
+  const tag = c => TAGS[c] || c;
   function whatToPost(list) {
     if (!list?.length) return `<div class="empty"><h3>No strategy yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
     return `<div class="aud advice">${list.map(a => `<section class="acard" style="border-top:3px solid ${ADV_COLOR[a.platform] || "var(--line)"}"><h3>${esc(a.name)}</h3><ul>${a.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></section>`).join("")}</div>`;
@@ -147,6 +126,7 @@ const SMD = (() => {
       <h3>Timeframe</h3>${seg("win", [["7d", "7 Days"], ["28d", "28 Days"], ["90d", "90 Days"]], S.win)}
       <p class="note">If a platform has not captured the chosen window yet, the nearest one is shown and tagged on the card.</p>
       <h3>Growth goals</h3><div class="gform">${GOALS.map(([k, , s]) => `<label>${s}<input inputmode="decimal" data-goal="${k}" value="${S.goals[k]}"></label>`).join("")}</div>
+      ${host.browser ? browserPicker() : ""}
       <h3>Privacy</h3>
       <label class="sw"><input type="checkbox" id="smMask" ${S.mask ? "checked" : ""}><span>Screenshot privacy mode <small>Blurs numbers until you turn it off</small></span></label>
       ${host.extras || ""}
@@ -160,8 +140,9 @@ const SMD = (() => {
     });
     m.querySelectorAll("[data-goal]").forEach(i => i.addEventListener("change", () => { const v = parseFloat(i.value); if (v > 0) { S.goals[i.dataset.goal] = v; save(); host.onChange("goals"); } else i.value = S.goals[i.dataset.goal]; }));
     m.querySelector("#smMask").addEventListener("change", e => { S.mask = e.target.checked; save(); });
+    m.querySelector("[data-browser]")?.addEventListener("change", e => { S.browser = e.target.value; save(); });
     host.wire?.(m, close);
     m.querySelector("button, input").focus();
   }
-  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheria, aetheriaSummary, wellness, whatToPost, openSettings, esc, fmt, pct, WINL, LAB, PCT };
+  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheriaSummary, whatToPost, tag, openSettings, esc, fmt, pct, WINL, LAB, PCT };
 })();
