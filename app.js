@@ -8,8 +8,10 @@ const P = {
   aetheria_pinterest: { name: "Aetheria Pinterest", short: "Pinterest", brand: "Aetheria Sleep", cls: "pin", color: "#18A999", reach: "Impressions" },
   linkedin_ropdi: { name: "ROPDI Designs & Productions", short: "ROPDI Page", brand: "LinkedIn", cls: "li", color: "#3B4FC4", reach: "Impressions" },
   linkedin_wellness: { name: "Ricardo Wellness Posts", short: "Wellness Posts", brand: "LinkedIn", cls: "well", color: "#D9668F", reach: "Impressions" },
+  bonkmoon_youtube: { name: "Bonkmoon YouTube", short: "YouTube", brand: "Bonkmoon", cls: "bmy", color: "#A3E635", reach: "Views" },
+  bonkmoon_instagram: { name: "Bonkmoon Instagram", short: "Instagram", brand: "Bonkmoon", cls: "bmi", color: "#22D3EE", reach: "Reach" },
 };
-const TOTAL = ["slashtips_youtube", "slashtips_instagram", "aetheria_pinterest", "linkedin_ropdi"];
+const TOTAL = ["slashtips_youtube", "slashtips_instagram", "aetheria_pinterest", "linkedin_ropdi", "bonkmoon_youtube", "bonkmoon_instagram"];
 const LABELS = { followers: "Followers", views: "Views", reach: "Reach", impressions: "Impressions", watch_hours: "Watch time (h)",
   likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks",
   engagements: "Engagements", engagement_rate: "Engagement rate", subs_gained: "Subs gained" };
@@ -77,7 +79,7 @@ function overview() {
       ${kpi("Followers", fmt(k.followers.value), k.followers)}
       ${kpi("Outbound clicks", fmt(k.clicks.value), k.clicks)}
       ${kpi("Engagement rate", pct(k.engagement_rate.value), k.engagement_rate)}
-      ${kpi("Platforms reporting", `${k.reach.platforms}/4`, null, true)}
+      ${kpi("Platforms reporting", `${k.reach.platforms}/${order.length}`, null, true)}
     </div>
     <h2>Attention &amp; Engagement</h2>${SMD.overviewAttention(o.attention, S.win, P)}
     <h2>Growth goals</h2>${SMD.goals(o.attention)}
@@ -201,7 +203,7 @@ const ROUTES = { overview, insights: insightsView, ...Object.fromEntries(Object.
 function render(keepScroll) {
   if (!D) return;
   const key = location.hash.slice(2).split("?")[0] || "overview";
-  const fn = ROUTES[key] || ROUTES.overview;
+  const fn = ROUTES[key] || ROUTES.overview, fresh = !keepScroll && render.last !== key;
   if (!keepScroll && render.last !== key) { platformView.n = 0; window.scrollTo(0, 0); }
   render.last = key;
   charts.forEach(c => c.dispose()); charts = [];
@@ -209,10 +211,11 @@ function render(keepScroll) {
   const at = ROUTES[key] ? key : "overview";
   document.querySelectorAll("[data-route]").forEach(a => (a.dataset.brand ? P[at]?.brand === a.dataset.brand : a.dataset.route === at)
     ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  try { fn(); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
+  try { fn(); if (fresh) SMD.animate(view); } catch (e) { view.innerHTML = `<div class="empty"><h3>This view could not load</h3>${esc(e.message)}</div>`; }
   const when = t => t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
   const s = D.overview.sync || {};
-  $("#synced").textContent = `Last synced: ${when(s.last || D.generated_at)}`;
+  const at_ = s.last || D.generated_at;
+  $("#synced").innerHTML = `<i class="live ${Date.now() - new Date(at_) < 864e5 ? "on" : ""}"></i>Last synced: ${when(at_)}`;
 }
 async function load() {
   try {

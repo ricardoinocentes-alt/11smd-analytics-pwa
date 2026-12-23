@@ -9,8 +9,8 @@
   --tabs-h: 62px;
 }
 [data-theme="dark"] {
-  --canvas: #1C1930; --raised: #24203D; --sunk: #17142A; --line: #38335A;
-  --ink: #EEEAF8; --muted: #A39DC0; --faint: #6F6992; --focus: #F5A524;
+  --canvas: #0B0F19; --raised: #131928; --sunk: #070A12; --line: #242D43;
+  --ink: #EDF1FA; --muted: #9DA8C2; --faint: #6B7794; --focus: #F5A524;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -183,7 +183,7 @@ h2 { font: 650 19px/1.2 var(--display); letter-spacing: -.01em; margin: 26px 0 1
 .tabs a { font-size: 10px; }
 .tabs .glyph { font-style: normal; font-size: 13px; line-height: 12px; }
 
-.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-.tabs a { font-size: 11px; }
+.tabs { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+.tabs a { font-size: 10.5px; }
 .subnav a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 40px; padding: 6px 4px; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 13px; line-height: 1.15; }
 .subnav a[aria-current="page"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .18); }

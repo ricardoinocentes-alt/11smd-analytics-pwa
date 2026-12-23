@@ -3,9 +3,10 @@
    copied to app\static\ and mobile\ by app\sync_core.py. */
 const SMD = (() => {
   const WINL = { "7d": "7 days", "28d": "28 days", "90d": "90 days", lifetime: "Lifetime" };
-  const DEF = { win: "28d", mask: false, browser: "system", goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100 } };
+  const DEF = { win: "28d", mask: false, browser: "system", goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100, bm_subs: 1000, bm_followers: 1000 } };
   const GOALS = [["yt_hours", "YouTube watch hours", "Watch hours"], ["yt_subs", "YouTube subscribers", "Subscribers"],
-    ["ig_followers", "Instagram followers", "Followers"], ["clicks", "Outbound clicks (all platforms)", "Clicks"]];
+    ["ig_followers", "Instagram followers", "Followers"], ["clicks", "Outbound clicks (all platforms)", "Clicks"],
+    ["bm_subs", "Bonkmoon subscribers", "Bonkmoon subs"], ["bm_followers", "Bonkmoon Instagram followers", "Bonkmoon IG"]];
   const PCT = new Set(["engagement_rate", "save_rate", "ctr"]);
   const LAB = { followers: "Followers", views: "Views", reach: "Accounts reached", impressions: "Impressions", watch_hours: "Watch time (h)",
     likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks", engagements: "Engagements",
@@ -20,6 +21,8 @@ const SMD = (() => {
   };
   ATTN.aetheria_youtube = ATTN.slashtips_youtube;
   ATTN.aetheria_instagram = ATTN.slashtips_instagram;
+  ATTN.bonkmoon_youtube = ATTN.slashtips_youtube;
+  ATTN.bonkmoon_instagram = ATTN.slashtips_instagram;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (v, d = 0) => v == null ? "–" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1) + "K"
     : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d });
@@ -65,7 +68,8 @@ const SMD = (() => {
   }
   function overviewAttention(attn, win, P) {
     const pick = [["slashtips_youtube", "watch_hours", "Watch time (h)"], ["slashtips_instagram", "interactions", "Interactions"],
-      ["aetheria_pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin_ropdi", "ctr", "CTR"]];
+      ["aetheria_pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin_ropdi", "ctr", "CTR"],
+      ["bonkmoon_youtube", "watch_hours", "Watch time (h)"], ["bonkmoon_instagram", "interactions", "Interactions"]];
     return `<div class="tiles attn">${pick.map(([p, k, l]) => { const f = derive(attn?.[p] || {}); const m = f[k];
       return `<div class="tile" style="--accent:${P[p].color}"><span class="label"><i class="dot ${P[p].cls}"></i>${esc(P[p].name)} · ${esc(l.replace("LinkedIn ", ""))}${m && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : ""}</span>
         ${vrow(m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–", m)}</div>`; }).join("")}</div>`;
@@ -88,6 +92,7 @@ const SMD = (() => {
   function goals(attn) {
     const g = S.goals, a = attn || {};
     const cur = { yt_hours: a.slashtips_youtube?.watch_hours?.value, yt_subs: a.slashtips_youtube?.followers?.value, ig_followers: a.slashtips_instagram?.followers?.value,
+      bm_subs: a.bonkmoon_youtube?.followers?.value, bm_followers: a.bonkmoon_instagram?.followers?.value,
       clicks: Object.values(a).reduce((s, x) => s + (x.outbound_clicks?.value || 0), 0) };
     return `<div class="goals">${GOALS.map(([k, name]) => { const c = cur[k] || 0, t = Math.max(1, +g[k] || 1), p = Math.min(100, c / t * 100);
       return `<div class="goal"><div class="gh"><span>${esc(name)}</span><b>${fmt(c, 1)} / ${fmt(t)}</b></div><div class="gbar"><i style="width:${Math.max(p > 0 ? 1.5 : 0, p)}%"></i></div><small>${p < 10 ? p.toFixed(1) : Math.round(p)}%</small></div>`; }).join("")}</div>`;
@@ -102,17 +107,35 @@ const SMD = (() => {
       <span class="ae-sub">views · ${f.posts} ${f.posts === 1 ? "post" : "posts"}</span></a>`).join("")}</div>`;
   }
   /* Growth insights: Claude's strategy notes, one card per platform */
-  const ADV_COLOR = { slashtips_youtube: "#E8452C", slashtips_instagram: "#F5A524", aetheria_youtube: AE_COLOR, aetheria_instagram: "#C084FC", aetheria_pinterest: "#18A999", linkedin_ropdi: "#3B4FC4", linkedin_wellness: "#D9668F" };
+  const ADV_COLOR = { slashtips_youtube: "#E8452C", slashtips_instagram: "#F5A524", aetheria_youtube: AE_COLOR, aetheria_instagram: "#C084FC", aetheria_pinterest: "#18A999", linkedin_ropdi: "#3B4FC4", linkedin_wellness: "#D9668F", bonkmoon_youtube: "#A3E635", bonkmoon_instagram: "#22D3EE" };
   const BROWSERS = [["system", "System Default"], ["chrome", "Google Chrome"], ["edge", "Microsoft Edge"], ["firefox", "Mozilla Firefox"], ["brave", "Brave"],
     ["opera", "Opera"], ["vivaldi", "Vivaldi"], ["arc", "Arc"], ["safari", "Safari"]];
   const browserPicker = () => `<h3>Browser preference</h3><label class="smd-select">Default browser for platform links
     <select data-browser>${BROWSERS.map(([v, l]) => `<option value="${v}" ${v === S.browser ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     <p class="note">Chrome opens each view in its own Chrome profile. A browser that is not installed falls back to the system default.</p>`;
-  const TAGS = { books: "Book", tips: "AI tip", wellness: "Wellness" };
+  const TAGS = { books: "Book", tips: "AI tip", wellness: "Wellness", episode: "Episode", teaser: "Teaser" };
   const tag = c => TAGS[c] || c;
   function whatToPost(list) {
     if (!list?.length) return `<div class="empty"><h3>No strategy yet</h3>Run <b>/analytics</b> in Claude on the laptop.</div>`;
     return `<div class="aud advice">${list.map(a => `<section class="acard" style="border-top:3px solid ${ADV_COLOR[a.platform] || "var(--line)"}"><h3>${esc(a.name)}</h3><ul>${a.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></section>`).join("")}</div>`;
+  }
+
+  /* motion: one view entrance + KPI count-up. Final text is always the original string. */
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animate(root) {
+    if (still() || document.hidden) return;
+    root.classList.remove("enter"); void root.offsetWidth; root.classList.add("enter");
+    root.querySelectorAll(".val, .swirl-center b").forEach(el => {
+      const end = el.textContent, m = end.match(/^([\d,]+(?:\.(\d+))?)([KM%]?)$/);
+      if (!m) return;
+      const to = parseFloat(m[1].replace(/,/g, "")), d = m[2]?.length || 0, t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / 600);
+        el.textContent = k === 1 ? end : (to * (1 - Math.pow(2, -10 * k))).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }) + m[3];
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
   }
 
   /* settings modal; host = { extras: html, wire(el), onChange() } */
@@ -144,5 +167,5 @@ const SMD = (() => {
     host.wire?.(m, close);
     m.querySelector("button, input").focus();
   }
-  return { S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheriaSummary, whatToPost, tag, openSettings, esc, fmt, pct, WINL, LAB, PCT };
+  return { animate, S: () => S, save, badge, flatFor, derive, attention, overviewAttention, audience, tops, goals, aetheriaSummary, whatToPost, tag, openSettings, esc, fmt, pct, WINL, LAB, PCT };
 })();
