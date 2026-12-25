@@ -187,3 +187,6 @@ h2 { font: 650 19px/1.2 var(--display); letter-spacing: -.01em; margin: 26px 0 1
 .tabs a { font-size: 10.5px; }
 .subnav a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 40px; padding: 6px 4px; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 13px; line-height: 1.15; }
 .subnav a[aria-current="page"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .18); }
+
+/* several like-for-like headline figures (2026-12-25) */
+.hero .big { font-size: 30px; }

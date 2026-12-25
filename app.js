@@ -70,17 +70,19 @@ function overview() {
   const order = TOTAL;
   view.innerHTML = `
     <h1>Overview</h1>
-    <p class="sub">${SMD.WINL[S.win]} · browser numbers read ${ago(Object.values((D.overview.sync || {}).browser || {}).sort()[0])}</p>
+    <p class="sub">${SMD.WINL[S.win]} · ${TOTAL.filter(p => o.coverage[p].status === "synced").length} of ${TOTAL.length} accounts fresh when published ${ago(D.generated_at)}</p>
     <div class="hero">
-      <div><div class="label">Total reach and views</div><div class="vrow"><span class="big val">${fmt(k.reach.value)}</span>${SMD.badge(k.reach)}</div></div>
-      <div class="ring" id="ring" role="img" aria-label="Reach by platform"></div>
+      <div>${o.rollups.map(r => rollLine(r, "big")).join("")}</div>
+      <div class="ring" id="ring" role="img" aria-label="Exposure per account. Each account uses its own measure."></div>
     </div>
     <div class="kpis">
       ${kpi("Followers", fmt(k.followers.value), k.followers)}
-      ${kpi("Outbound clicks", fmt(k.clicks.value), k.clicks)}
-      ${kpi("Engagement rate", pct(k.engagement_rate.value), k.engagement_rate)}
-      ${kpi("Platforms reporting", `${k.reach.platforms}/${order.length}`, null, true)}
+      ${kpi("Outbound clicks", fmt(o.clicks_rollup.value), o.clicks_rollup)}
     </div>
+    <p class="note">Only the same measure and the same period are added together.${[...o.rollups, o.clicks_rollup].flatMap(r => r.missing.map(x => ` No ${r.label.toLowerCase()} for ${P[x.p].name}.`)).join("")}</p>
+    <h2>Engagement rate by account</h2><section class="acard">${order.map(p => { const e = bp[p].er;
+      return `<div class="ae-row"><span>${esc(P[p].name)}</span><b>${pct(e.value)}</b><small>${e.value == null ? "Not available" : e.source === "platform" ? "Platform's own rate" : `${e.posts} of ${e.posts_total} posts, lifetime`}</small></div>`; }).join("")}</section>
+    <h2>Data status</h2><section class="acard">${Object.entries(o.coverage).map(([p, c]) => `<div class="ae-row"><span>${esc(P[p].name)}</span><b>${STATUS[c.status]}</b><small>Signed-in read: ${c.signed_in ? new Date(c.signed_in).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "never"}</small></div>`).join("")}</section>
     <h2>Attention &amp; Engagement</h2>${SMD.overviewAttention(o.attention, S.win, P)}
     <h2>Growth goals</h2>${SMD.goals(o.attention)}
     <h2>Platforms</h2>
@@ -91,8 +93,8 @@ function overview() {
     <h2>Trends</h2>
     ${carousel("ovc", [
       { id: "trend", title: "Follower growth", sub: "One point per sync day." },
-      { id: "share", title: "Reach by platform", sub: "Latest synced window." },
-      { id: "topics", title: "Winning topics", sub: "Average views a day per post." },
+      { id: "share", title: "Exposure by account", sub: "Measures differ: views, reach or impressions." },
+      { id: "topics", title: "Topics", sub: "Per day since publish, all accounts mixed. A rough guide only." },
     ])}`;
   wireCarousel("ovc");
   const max = Math.max(1, ...order.map(p => bp[p].reach.value || 0));
@@ -111,7 +113,7 @@ function overview() {
     xAxis: { type: "category", data: dates.map(d => d.slice(5)), ...axis(), splitLine: { show: false } },
     yAxis: { type: "value", ...axis() },
     series: order.map(p => { const m = Object.fromEntries(o.trend[p].followers);
-      return { name: P[p].name, type: "line", smooth: true, symbolSize: 7, connectNulls: true, lineStyle: { width: 3 }, color: P[p].color, data: dates.map(d => m[d] ?? null) }; }),
+      return { name: P[p].name, type: "line", symbolSize: 7, connectNulls: false, lineStyle: { width: 3 }, color: P[p].color, data: dates.map(d => m[d] ?? null) }; }),
   });
   chart($("#share"), {
     tooltip: { ...tip("item"), formatter: x => `${x.name}: ${fmt(x.value)}` },
@@ -127,6 +129,8 @@ function overview() {
       label: { show: true, position: "right", color: css("--ink"), fontSize: 11, formatter: v => fmt(v.value) + "/d" } }],
   });
 }
+const STATUS = { synced: "Synced", stale: "Stale", manual: "Typed in", public: "Public only", missing: "No data" };
+const rollLine = r => `<div class="label">${esc(r.label)} · ${r.parts.length} of ${r.parts.length + r.missing.length}</div><div class="vrow"><span class="big val">${fmt(r.value)}</span>${SMD.badge(r)}</div>`;
 const kpi = (label, val, m, noBadge) => `<div class="kpi"><span class="label">${label}</span><span class="vrow"><span class="val">${val}</span>${noBadge ? "" : SMD.badge(m)}</span></div>`;
 
 function platformView(p) {
@@ -185,7 +189,7 @@ function postCard(r) {
   const title = esc(trim(cleanTitle(r.title), 90)), full = esc(r.title);
   return `<article class="post">${r.url ? `<a class="t" title="${full}" href="${esc(r.url)}" target="_blank" rel="noopener">${title}</a>` : `<span class="t" title="${full}">${title}</span>`}
     <div class="meta">${when}${r.category ? `<span class="tag">${esc(SMD.tag(r.category))}</span>` : ""}${r.topic ? `<span class="tag">${esc(r.topic)}</span>` : ""}</div>
-    <dl><div><dt>Views</dt><dd>${fmt(r.primary)}</dd></div><div><dt>Per day</dt><dd>${r.per_day != null ? fmt(r.per_day) : "–"}</dd></div>
+    <dl><div><dt>${{ views: "Views", impressions: "Impressions", reach: "Reached" }[r.measure] || "Exposure"}</dt><dd>${fmt(r.primary)}</dd></div><div><dt>Per day</dt><dd>${r.per_day != null ? fmt(r.per_day) : "–"}</dd></div>
       <div><dt>Likes</dt><dd>${fmt(r.likes)}</dd></div><div><dt>Comments</dt><dd>${fmt(r.comments)}</dd></div></dl></article>`;
 }
 

@@ -71,7 +71,7 @@ const SMD = (() => {
       ["aetheria_pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin_ropdi", "ctr", "CTR"],
       ["bonkmoon_youtube", "watch_hours", "Watch time (h)"], ["bonkmoon_instagram", "interactions", "Interactions"]];
     return `<div class="tiles attn">${pick.map(([p, k, l]) => { const f = derive(attn?.[p] || {}); const m = f[k];
-      return `<div class="tile" style="--accent:${P[p].color}"><span class="label"><i class="dot ${P[p].cls}"></i>${esc(P[p].name)} · ${esc(l.replace("LinkedIn ", ""))}${m && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : ""}</span>
+      return `<div class="tile" style="--accent:${P[p].color}"><span class="label" title="${esc(P[p].name)} · ${esc(l)}"><i class="dot ${P[p].cls}"></i>${esc(P[p].name)} · ${esc(l.replace("LinkedIn ", ""))}${m && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : ""}</span>
         ${vrow(m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–", m)}</div>`; }).join("")}</div>`;
   }
   const bars = (items, unit, max) => { const mx = max || Math.max(1, ...items.map(i => i.value || 0));
@@ -93,9 +93,11 @@ const SMD = (() => {
     const g = S.goals, a = attn || {};
     const cur = { yt_hours: a.slashtips_youtube?.watch_hours?.value, yt_subs: a.slashtips_youtube?.followers?.value, ig_followers: a.slashtips_instagram?.followers?.value,
       bm_subs: a.bonkmoon_youtube?.followers?.value, bm_followers: a.bonkmoon_instagram?.followers?.value,
-      clicks: Object.values(a).reduce((s, x) => s + (x.outbound_clicks?.value || 0), 0) };
-    return `<div class="goals">${GOALS.map(([k, name]) => { const c = cur[k] || 0, t = Math.max(1, +g[k] || 1), p = Math.min(100, c / t * 100);
-      return `<div class="goal"><div class="gh"><span>${esc(name)}</span><b>${fmt(c, 1)} / ${fmt(t)}</b></div><div class="gbar"><i style="width:${Math.max(p > 0 ? 1.5 : 0, p)}%"></i></div><small>${p < 10 ? p.toFixed(1) : Math.round(p)}%</small></div>`; }).join("")}</div>`;
+      clicks: Object.values(a).some(x => x.outbound_clicks) ? Object.values(a).reduce((s, x) => s + (x.outbound_clicks?.value || 0), 0) : null };
+    const note = { yt_hours: `Latest ${WINL[a.slashtips_youtube?.watch_hours?.win] || "period"} only; YouTube counts 12 months`,
+      clicks: "Latest captured per account; periods can differ" };
+    return `<div class="goals">${GOALS.map(([k, name]) => { const c = cur[k], t = Math.max(1, +g[k] || 1), p = c == null ? 0 : Math.min(100, c / t * 100);
+      return `<div class="goal"><div class="gh"><span>${esc(name)}</span><b>${c == null ? "No data" : fmt(c, 1)} / ${fmt(t)}</b></div><div class="gbar"><i style="width:${Math.max(p > 0 ? 1.5 : 0, p)}%"></i></div><small>${c == null ? "Not captured yet" : `${p < 10 ? p.toFixed(1) : Math.round(p)}%`}${note[k] ? ` · ${note[k]}` : ""}</small></div>`; }).join("")}</div>`;
   }
   /* ---------- Aetheria Sleep (second brand, one block per content format) ---------- */
   const AE_COLOR = "#8B7CF6";
@@ -104,7 +106,7 @@ const SMD = (() => {
     if (!list?.length) return "";
     return `<div class="tiles attn">${list.map(f => `<a class="tile ae-link" href="#/${f.key}" style="--accent:${AE_COLOR}">
       <span class="label"><i class="dot ae"></i>${esc(f.name)}</span><span class="val">${fmt(f.views)}</span>
-      <span class="ae-sub">views · ${f.posts} ${f.posts === 1 ? "post" : "posts"}</span></a>`).join("")}</div>`;
+      <span class="ae-sub">${f.with_data == null ? `views · ${f.posts} posts` : `lifetime views · ${f.with_data} of ${f.posts} posts have a figure`}</span></a>`).join("")}</div>`;
   }
   /* Growth insights: Claude's strategy notes, one card per platform */
   const ADV_COLOR = { slashtips_youtube: "#E8452C", slashtips_instagram: "#F5A524", aetheria_youtube: AE_COLOR, aetheria_instagram: "#C084FC", aetheria_pinterest: "#18A999", linkedin_ropdi: "#3B4FC4", linkedin_wellness: "#D9668F", bonkmoon_youtube: "#A3E635", bonkmoon_instagram: "#22D3EE" };
