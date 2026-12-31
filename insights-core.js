@@ -6,7 +6,7 @@ const SMD = (() => {
   const DEF = { win: "28d", mask: false, browser: "system", goals: { yt_hours: 4000, yt_subs: 1000, ig_followers: 1000, clicks: 100, bm_subs: 1000, bm_followers: 1000 } };
   const GOALS = [["yt_hours", "YouTube watch hours", "Watch hours"], ["yt_subs", "YouTube subscribers", "Subscribers"],
     ["ig_followers", "Instagram followers", "Followers"], ["clicks", "Outbound clicks (all platforms)", "Clicks"],
-    ["bm_subs", "Bonkmoon subscribers", "Bonkmoon subs"], ["bm_followers", "Bonkmoon Instagram followers", "Bonkmoon IG"]];
+    ["bm_subs", "SluggyMoon subscribers", "SluggyMoon subs"], ["bm_followers", "SluggyMoon Instagram followers", "SluggyMoon IG"]];
   const PCT = new Set(["engagement_rate", "save_rate", "ctr"]);
   const LAB = { followers: "Followers", views: "Views", reach: "Accounts reached", impressions: "Impressions", watch_hours: "Watch time (h)",
     likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks", engagements: "Engagements",
@@ -19,10 +19,11 @@ const SMD = (() => {
     linkedin_ropdi: [["impressions", "Impressions"], ["ctr", "Click-through rate"], ["engagements", "Reactions & engagement"], ["followers", "Followers"]],
     linkedin_wellness: [["followers", "Followers"], ["impressions", "Impressions"], ["reach", "Members reached"], ["engagements", "Engagements"], ["likes", "Reactions"], ["comments", "Comments"]],
   };
+  ATTN.aetheria_spotify = [["followers", "Followers"], ["views", "Plays"], ["reach", "Listeners"], ["watch_hours", "Listening time (h)"]];
   ATTN.aetheria_youtube = ATTN.slashtips_youtube;
   ATTN.aetheria_instagram = ATTN.slashtips_instagram;
-  ATTN.bonkmoon_youtube = ATTN.slashtips_youtube;
-  ATTN.bonkmoon_instagram = ATTN.slashtips_instagram;
+  ATTN.sluggymoon_youtube = ATTN.slashtips_youtube;
+  ATTN.sluggymoon_instagram = ATTN.slashtips_instagram;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (v, d = 0) => v == null ? "–" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1) + "K"
     : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d });
@@ -69,7 +70,7 @@ const SMD = (() => {
   function overviewAttention(attn, win, P) {
     const pick = [["slashtips_youtube", "watch_hours", "Watch time (h)"], ["slashtips_instagram", "interactions", "Interactions"],
       ["aetheria_pinterest", "outbound_clicks", "Outbound clicks"], ["linkedin_ropdi", "ctr", "CTR"],
-      ["bonkmoon_youtube", "watch_hours", "Watch time (h)"], ["bonkmoon_instagram", "interactions", "Interactions"]];
+      ["sluggymoon_youtube", "watch_hours", "Watch time (h)"], ["sluggymoon_instagram", "interactions", "Interactions"]];
     return `<div class="tiles attn">${pick.map(([p, k, l]) => { const f = derive(attn?.[p] || {}); const m = f[k];
       return `<div class="tile" style="--accent:${P[p].color}"><span class="label" title="${esc(P[p].name)} · ${esc(l)}"><i class="dot ${P[p].cls}"></i>${esc(P[p].name)} · ${esc(l.replace("LinkedIn ", ""))}${m && m.win !== win ? `<span class="wtag">${WINL[m.win] || m.win}</span>` : ""}</span>
         ${vrow(m ? (PCT.has(k) ? pct(m.value) : fmt(m.value, 1)) : "–", m)}</div>`; }).join("")}</div>`;
@@ -92,7 +93,7 @@ const SMD = (() => {
   function goals(attn) {
     const g = S.goals, a = attn || {};
     const cur = { yt_hours: a.slashtips_youtube?.watch_hours?.value, yt_subs: a.slashtips_youtube?.followers?.value, ig_followers: a.slashtips_instagram?.followers?.value,
-      bm_subs: a.bonkmoon_youtube?.followers?.value, bm_followers: a.bonkmoon_instagram?.followers?.value,
+      bm_subs: a.sluggymoon_youtube?.followers?.value, bm_followers: a.sluggymoon_instagram?.followers?.value,
       clicks: Object.values(a).some(x => x.outbound_clicks) ? Object.values(a).reduce((s, x) => s + (x.outbound_clicks?.value || 0), 0) : null };
     const note = { yt_hours: `Latest ${WINL[a.slashtips_youtube?.watch_hours?.win] || "period"} only; YouTube counts 12 months`,
       clicks: "Latest captured per account; periods can differ" };
@@ -105,11 +106,11 @@ const SMD = (() => {
   function aetheriaSummary(list) {
     if (!list?.length) return "";
     return `<div class="tiles attn">${list.map(f => `<a class="tile ae-link" href="#/${f.key}" style="--accent:${AE_COLOR}">
-      <span class="label"><i class="dot ae"></i>${esc(f.name)}</span><span class="val">${fmt(f.views)}</span>
-      <span class="ae-sub">${f.with_data == null ? `views · ${f.posts} posts` : `lifetime views · ${f.with_data} of ${f.posts} posts have a figure`}</span></a>`).join("")}</div>`;
+      <span class="label"><i class="dot ${f.key === "aetheria_spotify" ? "spo" : "ae"}"></i>${esc(f.name)}</span><span class="val">${fmt(f.views)}</span>
+      <span class="ae-sub">${f.with_data == null ? `views · ${f.posts} posts` : `lifetime ${f.key === "aetheria_spotify" ? "plays" : "views"} · ${f.with_data} of ${f.posts} posts have a figure`}</span></a>`).join("")}</div>`;
   }
   /* Growth insights: Claude's strategy notes, one card per platform */
-  const ADV_COLOR = { slashtips_youtube: "#E8452C", slashtips_instagram: "#F5A524", aetheria_youtube: AE_COLOR, aetheria_instagram: "#C084FC", aetheria_pinterest: "#18A999", linkedin_ropdi: "#3B4FC4", linkedin_wellness: "#D9668F", bonkmoon_youtube: "#A3E635", bonkmoon_instagram: "#22D3EE" };
+  const ADV_COLOR = { slashtips_youtube: "#E8452C", slashtips_instagram: "#F5A524", aetheria_youtube: AE_COLOR, aetheria_instagram: "#C084FC", aetheria_pinterest: "#18A999", aetheria_spotify: "#1DB954", linkedin_ropdi: "#3B4FC4", linkedin_wellness: "#D9668F", sluggymoon_youtube: "#A3E635", sluggymoon_instagram: "#22D3EE" };
   const BROWSERS = [["system", "System Default"], ["chrome", "Google Chrome"], ["edge", "Microsoft Edge"], ["firefox", "Mozilla Firefox"], ["brave", "Brave"],
     ["opera", "Opera"], ["vivaldi", "Vivaldi"], ["arc", "Arc"], ["safari", "Safari"]];
   const browserPicker = () => `<h3>Browser preference</h3><label class="smd-select">Default browser for platform links

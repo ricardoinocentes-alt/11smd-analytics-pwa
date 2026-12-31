@@ -6,12 +6,13 @@ const P = {
   aetheria_youtube: { name: "Aetheria YouTube", short: "YouTube", brand: "Aetheria Sleep", cls: "ae", color: "#8B7CF6", reach: "Views" },
   aetheria_instagram: { name: "Aetheria Instagram", short: "Instagram", brand: "Aetheria Sleep", cls: "aei", color: "#C084FC", reach: "Reach" },
   aetheria_pinterest: { name: "Aetheria Pinterest", short: "Pinterest", brand: "Aetheria Sleep", cls: "pin", color: "#18A999", reach: "Impressions" },
+  aetheria_spotify: { name: "Aetheria Spotify", short: "Spotify", brand: "Aetheria Sleep", cls: "spo", color: "#1DB954", reach: "Plays" },
   linkedin_ropdi: { name: "ROPDI Designs & Productions", short: "ROPDI Page", brand: "LinkedIn", cls: "li", color: "#3B4FC4", reach: "Impressions" },
   linkedin_wellness: { name: "Ricardo Wellness Posts", short: "Wellness Posts", brand: "LinkedIn", cls: "well", color: "#D9668F", reach: "Impressions" },
-  bonkmoon_youtube: { name: "Bonkmoon YouTube", short: "YouTube", brand: "Bonkmoon", cls: "bmy", color: "#A3E635", reach: "Views" },
-  bonkmoon_instagram: { name: "Bonkmoon Instagram", short: "Instagram", brand: "Bonkmoon", cls: "bmi", color: "#22D3EE", reach: "Reach" },
+  sluggymoon_youtube: { name: "SluggyMoon YouTube", short: "YouTube", brand: "SluggyMoon", cls: "bmy", color: "#A3E635", reach: "Views" },
+  sluggymoon_instagram: { name: "SluggyMoon Instagram", short: "Instagram", brand: "SluggyMoon", cls: "bmi", color: "#22D3EE", reach: "Reach" },
 };
-const TOTAL = ["slashtips_youtube", "slashtips_instagram", "aetheria_pinterest", "linkedin_ropdi", "bonkmoon_youtube", "bonkmoon_instagram"];
+const TOTAL = ["slashtips_youtube", "slashtips_instagram", "aetheria_pinterest", "linkedin_ropdi", "sluggymoon_youtube", "sluggymoon_instagram"];
 const LABELS = { followers: "Followers", views: "Views", reach: "Reach", impressions: "Impressions", watch_hours: "Watch time (h)",
   likes: "Likes", comments: "Comments", shares: "Shares", saves: "Saves", outbound_clicks: "Outbound clicks",
   engagements: "Engagements", engagement_rate: "Engagement rate", subs_gained: "Subs gained" };
